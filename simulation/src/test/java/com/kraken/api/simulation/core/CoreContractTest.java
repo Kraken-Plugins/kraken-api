@@ -14,26 +14,17 @@ import com.kraken.api.simulation.player.Command;
 import com.kraken.api.simulation.query.Threats;
 import com.kraken.api.simulation.tick.Engine;
 import com.kraken.api.simulation.tick.TickContext;
-import com.kraken.api.simulation.trace.SimTraceRecorder;
-import com.kraken.api.simulation.trace.TracePack;
-import com.kraken.api.simulation.trace.TraceTick;
-import com.kraken.api.simulation.trace.Traces;
-import com.kraken.api.simulation.trace.WaveTrace;
-import com.kraken.api.simulation.trace.WaveTraceWriter;
 import com.kraken.api.simulation.world.Frame;
 import com.kraken.api.simulation.world.SimState;
 import org.junit.Before;
 import org.junit.Test;
 
-import java.io.IOException;
-import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -246,27 +237,5 @@ public class CoreContractTest {
         st.npcCooldown[0] = 3;
         assertEquals(0b010, Threats.whoCanAttack(st, tile, 2));
         assertEquals(0b011, Threats.whoCanAttack(st, tile, 3));
-    }
-
-    @Test
-    public void aTraceWithoutAPackRoundTripsTheCoreColumns() throws IOException {
-        npc(1, 1, 20, 21);
-        finish();
-        List<String> lines = new ArrayList<>();
-        SimTraceRecorder rec = new SimTraceRecorder(new WaveTraceWriter(lines::add));
-        rec.begin(Traces.metaFrom(frame, "sim", TracePack.NONE), frame, st);
-        engine.attackListener = rec;
-        for (int t = 0; t < 3; t++) {
-            engine.advanceInPlace(st, Command.NONE);
-            rec.afterAdvance(frame, st);
-        }
-        rec.end("aborted", "test");
-        WaveTrace trace = WaveTrace.read(new StringReader(String.join("\n", lines)));
-        assertNull(trace.meta.pack);
-        assertEquals(Traces.SCHEMA, trace.meta.schema);
-        TraceTick second = trace.tickByT.get(1);
-        assertNotNull(second.npcs.get(0).lanes);
-        assertEquals(2, second.npcs.get(0).lanes[0]);
-        assertEquals(1, WaveTrace.events(trace.tickByT.get(2), Traces.EV_ATK).size());
     }
 }

@@ -255,8 +255,7 @@ custom RuneLite events, randomization, math and string methods! To learn more ab
 
 The API ships a deterministic, allocation free tick model of OSRS encounters (`com.kraken.api.simulation`): NPC
 movement, line of sight, attack cadence, hits in flight and the player's turn, with encounter mechanics supplied by
-content packs, plus a wave trace format to replay recorded fights against it and the live capture helpers in
-`com.kraken.api.simulation.live`. See the [simulation guide](docs/SIMULATION.md).
+content packs, plus the live capture helpers in `com.kraken.api.simulation.live`. See the [simulation guide](docs/SIMULATION.md).
 
 ### Colosseum Simulator 
 

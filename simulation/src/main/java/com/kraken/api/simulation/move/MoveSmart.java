@@ -11,8 +11,8 @@ import lombok.NoArgsConstructor;
  * Route finding NPC stepping: descend the shared distance to melee reach field flood filled from the player
  * adjacent anchors, so these NPCs walk around pillars instead of stacking on them. Ties between equally good
  * neighbours break toward the cardinal along the dominant axis, then the diagonal, then the minor cardinal: the axis
- * first dog leg shape the OSRS route finder produces and live warband routes show (StepFit over the recorded waves:
- * 45.3% exact step match against 35.9% for diagonal first ties). Dynamic blockers (other NPCs, the player tile) are
+ * first dog leg shape the OSRS route finder produces and live warband routes show (45.3% exact step match over
+ * recorded waves against 35.9% for diagonal first ties). Dynamic blockers (other NPCs, the player tile) are
  * excluded from the field and handled here by skipping occupied candidates; if the field is unreachable from the
  * current anchor the NPC falls back to a naive step to close distance.
  */

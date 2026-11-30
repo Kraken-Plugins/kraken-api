@@ -133,8 +133,8 @@ This section is the working guide for AI systems and humans asking AI systems to
   - `service` for higher-level game actions and system helpers
   - `input` for mouse and keyboard handling
   - `overlay` for reusable RuneLite overlays
-  - `simulation.live` for the RuneLite side of the simulation module (capture and trace
-    recording); the simulation core itself is the `simulation/` Gradle subproject
+  - `simulation.live` for the RuneLite side of the simulation module (snapshot
+    capture); the simulation core itself is the `simulation/` Gradle subproject
     (`simulation/src/main/java/com/kraken/api/simulation/`), which may import only Java,
     Gson and Lombok and is shaded into the jar. Content packs (the Colosseum's parity
     copy lives in its test tree) plug in through `NpcBehavior` and `PackRules`; see
@@ -179,7 +179,7 @@ Do not treat these as hand-edited sources.
 - `docs/MOUSE.md` covers mouse movement strategies.
 - `docs/SCRIPTING.md` covers `Script`, `Task`, and break management.
 - `docs/SIMULATION.md` covers the simulation module: the tick pipeline, the content pack contract (tables,
-  behaviours, world rules, lanes), the live layer, the wave trace format, and the tests and gates
+  behaviours, world rules, lanes), the live layer, and the tests and gates
   (`./gradlew :simulation:test`, `./gradlew :simulation:simulationBenchmark`).
 - `docs/TESTS.md` documents the client-based test harness and environment requirements.
 - `docs/UPDATING.md` is the reference for packet and reflection updates after client revisions.

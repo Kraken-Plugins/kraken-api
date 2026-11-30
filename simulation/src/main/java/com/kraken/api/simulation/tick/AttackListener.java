@@ -2,8 +2,8 @@ package com.kraken.api.simulation.tick;
 
 /**
  * Test and telemetry seam: invoked once per NPC attack launch with its style (-1 while unknown, such as an orb of a
- * volley whose order is not seen yet). The default methods report the other observable engine events the trace
- * recorder serializes. Null in production, so the hot path pays one null check.
+ * volley whose order is not seen yet). The default methods report the engine's other observable events: heals, tile
+ * targeted launches and hits on the player. Null in production, so the hot path pays one null check.
  */
 public interface AttackListener {
     /**

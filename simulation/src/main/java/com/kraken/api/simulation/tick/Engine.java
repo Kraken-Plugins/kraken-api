@@ -377,9 +377,8 @@ public final class Engine {
 
     /**
      * Escape walk while the player stands inside the footprint: one cardinal step per tick, standing still when the
-     * picked direction is blocked (both observed live; the real pick is random, so trace replays mirror live
-     * positions through these episodes and only the forward model uses this hash). Pure function of (tick, slot):
-     * identical (state, plan) still advances identically.
+     * picked direction is blocked (both observed live). The real pick is random, so the direction comes from a hash
+     * of (tick, slot): identical (state, plan) still advances identically.
      */
     private void escapeStep(SimState st, int i, int size, int t) {
         int mix = t * 0x9E3779B9 ^ (i + 1) * 0x85EBCA6B;

@@ -52,7 +52,7 @@ public final class LlmsGenerator {
         GUIDES.put("SHOPS.md", "Opening NPC shops, reading stock and buying or selling under limits");
         GUIDES.put("MOUSE.md", "VirtualMouse and the instant, linear, Bezier, wind and replay movement strategies");
         GUIDES.put("UTILITIES.md", "Overlay and utility helpers for plugins");
-        GUIDES.put("SIMULATION.md", "The simulation module: the tick model, content packs, live capture and wave traces");
+        GUIDES.put("SIMULATION.md", "The simulation module: the tick model, content packs and live capture");
 
         CONTRIBUTOR_GUIDES.put("UPDATING.md", "Updating the API after RuneLite releases and client revisions");
         CONTRIBUTOR_GUIDES.put("TESTS.md", "Running the in-client API test harness");

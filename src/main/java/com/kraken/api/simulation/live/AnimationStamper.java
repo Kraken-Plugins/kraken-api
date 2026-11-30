@@ -23,7 +23,7 @@ import java.util.Set;
  * tick's death events are complete, so a death animation never stamps an attack. Defend animations (npcs.json
  * {@code defendAnims}) never stamp; an animation the type does not classify counts as an attack (logged once). The
  * pack decides through a {@link Hook} which of its own animations stamp the cadence and which ignore prayer, and
- * hears every classified launch (its own trackers, the trace feed).
+ * hears every classified launch (for its own trackers).
  */
 @Slf4j
 public final class AnimationStamper {

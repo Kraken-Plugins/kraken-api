@@ -7,12 +7,11 @@ import com.kraken.api.simulation.data.MechanicsData;
 import com.kraken.api.simulation.data.NpcDef;
 import com.kraken.api.simulation.npc.NpcBehavior;
 import com.kraken.api.simulation.npc.PackRules;
-import com.kraken.api.simulation.trace.TracePack;
 import com.kraken.api.simulation.world.Frame;
 
 /**
  * The Fortis Colosseum content pack, a parity copy of Auto Colosseum V2 3.0.0's Colosseum content carved onto the
- * simulation core (V2 owns the pack; this copy proves the core against V2's recorded waves). Tables load from
+ * simulation core (V2 owns the pack; this copy exercises the core's hooks with a real encounter). Tables load from
  * {@code /colosseum} on the test classpath: the core's npcs.json, player.json and pipeline.json, and the pack's own
  * modifiers.json and waves.json. Lanes and flags are documented in {@link Lanes}.
  */
@@ -23,7 +22,6 @@ public final class ColosseumPack implements ContentPack {
 
     private ColosseumData col;
     private MechanicsData data;
-    private ColosseumTrace trace;
 
     private ColosseumPack() {
     }
@@ -37,7 +35,6 @@ public final class ColosseumPack implements ContentPack {
     public static ColosseumPack load(String root) {
         ColosseumPack pack = new ColosseumPack();
         pack.data = MechanicsData.load(ColosseumPack.class, root, (tables, npcFile) -> pack.bind(root, tables, npcFile));
-        pack.trace = new ColosseumTrace(pack.col);
         return pack;
     }
 
@@ -80,11 +77,6 @@ public final class ColosseumPack implements ContentPack {
     @Override
     public MechanicsData data() {
         return data;
-    }
-
-    @Override
-    public TracePack trace() {
-        return trace;
     }
 
     /** The pack's own tables. */

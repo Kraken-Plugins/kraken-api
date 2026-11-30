@@ -8,7 +8,8 @@ mechanics only; planners, scoring and decisions stay in the plugins.
 The module is a Gradle subproject, `simulation/`, whose compile classpath holds Gson and Lombok and nothing else,
 so an import of a RuneLite, Guice or Kraken type fails its build. The root project shades it into `kraken-api.jar`,
 so plugins compile against `kraken-api` as before and the bootstrap needs no new artifact. The RuneLite side, which
-captures snapshots and records traces from a live client, is `com.kraken.api.simulation.live` in the root project.
+captures snapshots from a live client, is `com.kraken.api.simulation.live` in the root project. Kraken records no
+ticks of its own; RSProx captures are the record of how the game played out.
 
 Encounter specific mechanics come from a content pack: data files plus a few classes that hook into the tick. The
 core knows no encounter. The first pack is the Fortis Colosseum, owned by Auto Colosseum V2; a parity copy of it
@@ -16,18 +17,17 @@ lives in this repository's test tree (see [Tests and gates](#tests-and-gates)).
 
 ## Packages
 
-| Package | What it holds |
-|---|---|
-| `geom` | `Coords` (12 bit packed tiles in a 64x64 region local window), `Grid` (movement and sight bitboards, eroded footprint masks), `Los` (the OSRS sight ray, NPC and player reach), `Footprints` |
-| `world` | `SimState` (mutable, struct of arrays, pooled), `Frame` (immutable per snapshot identity), `Scratch` (per thread search memory), `PackFrame` |
-| `move` | `MoveNaive` (the non route finding step that makes pillar stacking work), `MoveSmart` (route finding descent), `Routes` (short cached searches) |
-| `hits` | `Hits` (the packed in flight hit and the two damage channels), `Style`, `DamageModifiers` |
-| `player` | `Command` (one tick of player intent in a long), `PlayerTurn`, `Consumables` |
-| `npc` | `NpcBehavior` and `PackRules`, the hooks a pack implements |
-| `tick` | `Engine` (the pipeline), `TickContext` (what hooks see), `AttackListener`, `TickObserver` |
-| `data` | `NpcDef`, `PlayerData`, `PipelineFlags`, `EquipSet`, `MechanicsData` (the loaded tables), `PackBinder`, `ContentPack` |
-| `query` | `Threats.whoCanAttack(state, tile, ticksAhead)` |
-| `trace` | the wave trace format: writer, reader, `SimTraceRecorder`, `WaveTraceReplayer`, `TraceDiff`, `StepFit`, `TraceRanges`, `TraceTool`, `TracePack` |
+| Package  | What it holds                                                                                                                                                                                |
+|----------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `geom`   | `Coords` (12 bit packed tiles in a 64x64 region local window), `Grid` (movement and sight bitboards, eroded footprint masks), `Los` (the OSRS sight ray, NPC and player reach), `Footprints` |
+| `world`  | `SimState` (mutable, struct of arrays, pooled), `Frame` (immutable per snapshot identity), `Scratch` (per thread search memory), `PackFrame`                                                 |
+| `move`   | `MoveNaive` (the non route finding step that makes pillar stacking work), `MoveSmart` (route finding descent), `Routes` (short cached searches)                                              |
+| `hits`   | `Hits` (the packed in flight hit and the two damage channels), `Style`, `DamageModifiers`                                                                                                    |
+| `player` | `Command` (one tick of player intent in a long), `PlayerTurn`, `Consumables`                                                                                                                 |
+| `npc`    | `NpcBehavior` and `PackRules`, the hooks a pack implements                                                                                                                                   |
+| `tick`   | `Engine` (the pipeline), `TickContext` (what hooks see), `AttackListener`, `TickObserver`                                                                                                    |
+| `data`   | `NpcDef`, `PlayerData`, `PipelineFlags`, `EquipSet`, `MechanicsData` (the loaded tables), `PackBinder`, `ContentPack`                                                                        |
+| `query`  | `Threats.whoCanAttack(state, tile, ticksAhead)`                                                                                                                                              |
 
 ## The tick
 
@@ -70,7 +70,7 @@ A pack ships three core tables under one resource root, plus any files of its ow
 `MechanicsData.load(owner, "/root", binder)` reads them through `owner`'s class loader (a plugin's resources live in
 the plugin's loader, not kraken-api's), then calls the `PackBinder`, which binds a behaviour to each type that needs
 one (`data.bindBehavior(type, behavior)`) and returns the pack's `PackRules`. A `ContentPack` wraps the loaded tables
-with its name and its `TracePack`.
+with its name.
 
 ### Behaviours
 
@@ -151,26 +151,9 @@ value and threat weighted damage accumulators read the planner's weights from `M
   launches.
 - `HpLedger`: hp from hitsplats, re anchored on the health bar.
 - `CorpseTracker`: dead NPCs still in the scene captured as blocking bodies.
-- `LiveTraceRecorder` with `JsonlFileSink`: one JSONL trace per wave, with the pack's columns.
 
-## Wave traces
-
-A trace is one JSON object per line: `meta`, `grid`, `npc` declarations, `tick` records and an `end`. Tick records
-hold the player (`p`), every living NPC (`npcs`) and the tick's events (`ev`: `atk`, `patk`, `psplat`, `phit`,
-`nsplat`, `nheal`, `heal`, `die`, `gone`, `jspec` for a tile targeted launch, `shadow` for its observed pick, `sand`,
-`gap`). Schema 2 adds the meta's `pack` and each NPC entry's `lanes` (the four NPC lanes, omitted while zero); schema 1
-traces read the same. A pack's own columns sit beside the core's on the same objects, written and read through its
-`TracePack` (`writeMeta`, `writeTick`, `writePlayer`, `writeNpc`; on read every record keeps its raw object in
-`columns`).
-
-- `WaveTraceReplayer.replay(live, pack, out, name)` re runs a live trace through the engine. The player, NPC hp,
-  spawns and deaths, and the pack's observed state (`TracePack.forceObserved`, `forceSpawn`, `forcePlayer`) are
-  mirrored from the live trace; NPC movement, sight, launches, heals and the hits booked on the player are
-  simulated.
-- `TraceDiff.diff(a, b, data, pack, out)` compares two traces tick by tick and ends with a machine readable
-  `summary:` line (position mismatches, exact, shifted, live only and engine only attacks). The pack adds its own
-  channels (`diffChannels`, `diffAdvisory`) and can group attack events (a volley) through `attackGroup`.
-- `TraceTool <pack class> replay|diff|check|stepfit|ranges ...` runs them from the command line.
+An `engine.attackListener` hears the engine's observable events (launches, heals, tile targeted launches, hits on
+the player), which is what a capture replay compares with the game's.
 
 ## Tests and gates
 
@@ -179,11 +162,9 @@ traces read the same. A pack's own columns sit beside the core's on the same obj
 - `core/CoreContractTest`: the hook contract on a two type pack written in the test.
 - `colosseum/`: the Colosseum content pack, a parity copy of Auto Colosseum V2 3.0.0's Colosseum content carved onto
   the core (V2 owns it), its tables under `src/test/resources/colosseum/`, and V2's simulation tests ported onto it:
-  combat, engine, modifiers, the colosim oracle parity tests, determinism and zero allocation.
-- `colosseum/trace/RecordedWaveGateTest`: the seven live waves V2 recorded on 2026-08-25
-  (`src/test/resources/colosseum/traces/`) replayed and diffed. The ceilings are V2 3.0.0's: at most 3 NPC position
-  ticks wrong of 2,783, 10 shifted, 0 live only and 2 engine only attacks, at least 232 exact. A change may not raise
-  them.
+  combat, engine, modifiers, the colosim oracle parity tests, determinism and zero allocation. Nothing in this
+  module checks the pack against recorded games; Auto Colosseum V2 does that for its own engine by replaying RSProx
+  captures.
 - `colosseum/ThroughputGateTest`: horizon 10 rollouts on V2's wave 8 throughput board, floor 700 per 15 ms.
 
 `./gradlew :simulation:simulationBenchmark` runs the JMH benchmarks (`RolloutBenchmark`, `AdvanceTickBenchmark`,

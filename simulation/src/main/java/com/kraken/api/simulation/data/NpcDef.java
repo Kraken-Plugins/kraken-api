@@ -27,7 +27,7 @@ public final class NpcDef {
     /** Prayer must be up at the attack tick and at landing. */
     public static final int PRAYER_LAUNCH_AND_LAND = 1;
 
-    /** Stable type key that npcs.json, content packs and traces name the type by. */
+    /** Stable type key that npcs.json and content packs name the type by. */
     public String key;
     /** Display name of the type. */
     public String name;
