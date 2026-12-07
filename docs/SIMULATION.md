@@ -99,7 +99,7 @@ sight belong to one NPC and mean something only in its own `turn` and `attack`.
 
 `PackRules` (also an abstract class) carries the hooks that span NPC types: moving hazards, ground contact, a damage
 rule, body deletion, the pack's accumulators and its spawn schedule. `Frame.packHooks` names the per tick and per hit
-hooks a frame needs (`HOOK_TICK_START`, `HOOK_CONTACT`, `HOOK_NPC_DAMAGED`, `HOOK_END_OF_TICK`); it starts with all
+hooks a frame needs (`PackRules.HOOK_TICK_START`, `HOOK_CONTACT`, `HOOK_NPC_DAMAGED`, `HOOK_END_OF_TICK`); it starts with all
 of them, and a pack clears a bit only for a frame on which that hook would do nothing. Every hook is a virtual call
 the JIT may not inline into the tick, so this gating is worth doing.
 
@@ -129,8 +129,8 @@ for (long command : plan) {
 // read work: hpWorstFloor, accExpectedDamageTaken, accKills, tickStyleMask, ...
 ```
 
-`Threats.whoCanAttack(state, tile, ticksAhead)` lists the NPCs that could hit a tile from where they stand within a
-number of ticks, for danger maps and prayer plugins. A planner adds its own per tick measures through
+`Threats.whoCanAttack(state, tile, ticksAhead)` returns a bit per NPC slot for the NPCs that could hit a tile from where
+they stand within a number of ticks, for danger maps and prayer plugins. A planner adds its own per tick measures through
 `engine.tickObserver` (set on every engine it uses; an engine without one leaves those measures at zero). The kill
 value and threat weighted damage accumulators read the planner's weights from `MechanicsData.killValue` and
 `damageWeight1000`, which stay 0 and 1000 until the planner fills them once after loading.

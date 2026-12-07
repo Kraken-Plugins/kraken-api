@@ -7,7 +7,7 @@ The work is split the same way banking is:
 
 | Layer                                          | What it owns                                                                               |
 |------------------------------------------------|--------------------------------------------------------------------------------------------|
-| `ShopService` (`service.shop`)                 | The interface itself — open, close, quantity buttons — plus prices and the buy/sell engine |
+| `ShopService` (`service.shop`)                 | The interface itself (open, close, quantity buttons), plus prices and the buy/sell engine |
 | `ctx.shop()` (`query.container.shop`)          | Filtering the items on the shelves                                                         |
 | `ctx.shopInventory()` (`query.container.shop`) | Filtering the player's inventory *as the shop draws it*, which is what you sell            |
 
@@ -22,7 +22,7 @@ covers general stores, the sawmill operator and a Slayer master's shop without k
 ```java
 ShopService shop = ctx.getService(ShopService.class);
 
-shop.shopkeepers();                       // NpcQuery, nearest first — filter it like any other
+shop.shopkeepers();                       // NpcQuery, nearest first, filter it like any other
 shop.shopkeepers().within(10).first();
 shop.nearestShopkeeper();
 
@@ -57,7 +57,7 @@ accounting. Use an order when the trade has to respect a limit.
 ## Prices
 
 **A shop's prices are the server's, not the client's.** Nothing in the client holds them, and they
-move with every item traded — each one bought costs a little more than the last, each one sold pays a
+move with every item traded: each one bought costs a little more than the last, each one sold pays a
 little less. There are exactly two ways to learn one, and the service uses both:
 
 - **Ask.** `value(...)` clicks "Value" and parses the reply ("Iron ore: currently costs 45 coins.").
@@ -68,9 +68,8 @@ little less. There are exactly two ways to learn one, and the service uses both:
 Orders run on the measured price and only pay for a quote when they have no measurement yet, or when
 told to `revalue(true)`.
 
-A limit can only be enforced against a price the order knows. If the shop does not answer a quote —
-an unfamiliar message format, a shop that does not support "Value" — an order with a price or coin
-limit stops with `PRICE_UNKNOWN` rather than trading blind. With `revalue(true)` that applies before
+A limit can only be enforced against a price the order knows. If the shop does not answer a quote (an unfamiliar message format, or a shop that does not support "Value"), an order with a price or
+coin limit stops with `PRICE_UNKNOWN` rather than trading blind. With `revalue(true)` that applies before
 every step, so a quote that fails mid-order stops it instead of reusing an earlier price.
 
 **Limits are best-effort unless you ask for `revalue(true).step(1)`.** By default the price the order
@@ -112,7 +111,7 @@ shop.sellAll("Bones");
 ```
 
 `ShopTransaction` reports what actually happened: `getQuantity()`, `getCoins()`, `getAveragePrice()`,
-`isComplete()` and `getStopReason()`. The stop reason is the point of it — a plugin that asked for 500
+`isComplete()` and `getStopReason()`. The stop reason is the point of it: a plugin that asked for 500
 and got 120 needs to know whether the shop ran dry (`OUT_OF_STOCK`), the price climbed past the limit
 (`PRICE_LIMIT_REACHED`), or the budget ran out (`COIN_LIMIT_REACHED`), because each calls for a
 different next move. `SHOP_WILL_NOT_TRADE` is the shop refusing the item outright, which it signals by
@@ -121,15 +120,15 @@ offering no trade action at all.
 ### How an order trades
 
 Each round of the loop re-reads stock, the player's coins and the price, then trades the largest step
-that fits inside every limit — the order's own `step`, what is left of the request, what is in stock,
+that fits inside every limit: the order's own `step`, what is left of the request, what is in stock,
 and what the remaining budget stretches to. It then rounds *down* to a quantity the shop offers, so a
 step never overshoots and never spends coins on stock nobody asked for.
 
 Two knobs control the trade off:
 
-- `step(int)` — the most items per click, default 50 (the largest single trade a shop offers). Limits
+- `step(int)`: the most items per click, default 50 (the largest single trade a shop offers). Limits
   are only re-checked between steps, so the step size is also the granularity at which they hold.
-- `revalue(boolean)` — ask the shop for a fresh quote before every step. Off by default. Turn it on
+- `revalue(boolean)`: ask the shop for a fresh quote before every step. Off by default. Turn it on
   when the order must react to the price of the *next* item rather than the average of the last step.
   `revalue(true).step(1)` is the hard-limit mode: every item is quoted before it is bought.
 
@@ -143,7 +142,7 @@ steps it does offer: 37 becomes 10, 10, 10, 5, 1, 1.
 ### Shops that do not trade in coins
 
 TzHaar shops and their kin quote tokkul. Quantities still work exactly as above, and `ShopPrice`
-reports the currency it was quoted in, but `ShopTransaction.getCoins()` only ever counts real coins —
+reports the currency it was quoted in, but `ShopTransaction.getCoins()` only ever counts real coins,
 so a token shop reports the quantity it moved and zero coins. Coin based limits mean nothing there;
 bound those orders by quantity.
 
@@ -160,7 +159,7 @@ shop.getQuantity();         // inferred from the shelves, not from a varbit
 
 ## Threading
 
-Anything that waits for the game — `open`, `close`, `value`, `setXAmount` and any order — blocks, so
+Anything that waits for the game (`open`, `close`, `value`, `setXAmount` and any order) blocks, so
 call it off the client thread, from a `Script` loop or a worker. The query accessors and the plain
 state checks are safe anywhere.
 

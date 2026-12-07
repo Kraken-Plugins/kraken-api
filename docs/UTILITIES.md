@@ -1,4 +1,4 @@
-﻿# Utilities
+# Utilities
 
 This document describes helper utilities available in the `com.kraken.api.util` and `com.kraken.api.overlay` packages, 
 with guidance on how to use them inside RuneLite plugins.
@@ -12,7 +12,6 @@ Most overlay utilities are standard RuneLite overlay components. Typical usage p
 3. Remove overlays in `shutDown()`.
 4. Keep all overlay rendering in `Overlay#render(Graphics2D)`.
 
-Examples in this document assume standard RuneLite plugin setup and DI configuration.
 
 ## `com.kraken.api.util`
 
@@ -43,7 +42,7 @@ boolean overlapping = MathUtils.overlaps(aX, aY, aSize, bX, bY, bSize);
 
 ### `RandomUtils`
 
-Random helpers for deterministic-ish gameplay utilities.
+Random helpers.
 
 - `randomIntBetween(int min, int max)`
   - Uniform random integer between min and max (inclusive).
@@ -71,6 +70,8 @@ String utilities for RuneLite-specific formatting and safe text handling.
   - Removes `<col=...>` tags from a single string.
 - `stripColTags(String[] sourceList)`
   - Removes `<col=...>` tags from all strings in an array.
+- `lettersAndDigits(String text)`
+  - Reduces text to lower case letters and digits so two spellings of a name compare equal (`"The Clock Tower"` and `"The Clocktower"`).
 - `addColTags(String text)`
   - Wraps text with the default Kraken API color tag (`<col=ff9040>`). Returns the original text if null or empty.
 - `encrypt(String plaintext, String key)`

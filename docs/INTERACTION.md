@@ -77,9 +77,6 @@ Plan against `PrayerService.willBeActive(prayer)` rather than `isActive` so a pr
 client changes prayer varbits itself a cycle after a click, whether or not the server applied it in time, so varbits
 cannot tell you when a click took effect. `cancelScheduled(owner)` drops an owner's clicks when a plugin stops.
 
-The Kraken-Utils `prayer.timing` package in kraken-plugins builds on this: it picks the tick each prayer changes on
-and the offset inside the tick from a per-account timing model.
-
 ## Click Points and Click Events
 
 Where on its target a click lands comes from `ClickPoints` (`com.kraken.api.core.interaction`). `InteractionManager`
@@ -145,6 +142,5 @@ To make the packet layer easier to use, the API provides helper classes for spec
 
 ## Learning More
 
-The [client development](https://kraken-plugins.com/docs/client-development/intro.html) section explains what `doAction`, packet buffers and Isaac ciphers are, and how the
-mappings in `hooks.json` are found in the obfuscated client. See the [packets guide](https://kraken-plugins.com/docs/client-development/mapping/packets.html) for a table of every
-packet type and its parameters.
+The packet and menu action hooks the API uses are listed in `src/main/resources/hooks.json`, and
+[Updating](UPDATING.md) describes how they are regenerated when the game updates.
