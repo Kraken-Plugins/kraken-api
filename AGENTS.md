@@ -7,7 +7,7 @@
 
 ### Document metadata
 
-- Last updated: 2026-11-22
+- Last updated: 2026-12-07
 - Scope: Kraken API main library (`com.kraken.api`)
 
 ### Maintenance (agents and contributors)
@@ -82,7 +82,6 @@ This section is the working guide for AI systems and humans asking AI systems to
 
 - For API mechanics and package layout, use this file first, then `docs/API.md`, `docs/INTERACTION.md`, `docs/SCRIPTING.md`, and `docs/TESTS.md`.
 - Working examples live under `src/test/java/plugins/api/`.
-- `docs/ai-integration.md` is a short redirect to this guide so we do not maintain two different AI-facing docs.
 
 ### Standards for AI-generated changes
 
@@ -154,8 +153,6 @@ This section is the working guide for AI systems and humans asking AI systems to
 
 The following files or directories are generated or derived; edit their sources and regenerate them instead:
 
-  - `docs/kraken-api/**`
-  - Source: `src/main/java/com/kraken/api/**`
   - `build/**`
   - Source: Gradle build outputs
   - `src/main/resources/walker/dataset.json` and `src/main/resources/walker/collision-map.zip`
@@ -164,7 +161,7 @@ The following files or directories are generated or derived; edit their sources 
     written by `scripts/WalkerCacheDump.java` (see `docs/WALKER.md`). `src/main/resources/walker/transports.json` is hand written.
   - `llms.txt`, `llms-full.txt`, `llms-api.txt` (release assets and `kraken-frontend/public/`)
   - Source: `docs/llms/overview.md`, the guides in `docs/*.md` and the public API in `src/main/java/com/kraken/api/**`
-  - Regenerate: `VERSION=<release> ./gradlew generateLlmsTxt` (writes `build/llms/`; add `-PllmsOutput=../kraken-frontend/public` to refresh the website copy)
+  - Regenerate: `VERSION=<release> ./gradlew generateLlmsTxt` (writes `build/llms/`). The docs site needs no copy: its CI takes the llms files, the Javadoc jar and the `docs/*.md` guides from the latest release, and `release.yml` triggers that rebuild (`FRONTEND_DISPATCH_TOKEN`)
 
 Do not treat these as hand-edited sources.
 
@@ -181,11 +178,11 @@ Do not treat these as hand-edited sources.
 - `docs/SIMULATION.md` covers the simulation module: the tick pipeline, the content pack contract (tables,
   behaviours, world rules, lanes), the live layer, and the tests and gates
   (`./gradlew :simulation:test`, `./gradlew :simulation:simulationBenchmark`).
-- `docs/TESTS.md` documents the client-based test harness and environment requirements.
+- `docs/index.md` is the hub that links every guide.
+- `docs/TESTS.md` documents the unit tests, the client-based test harness and its environment requirements.
 - `docs/UPDATING.md` is the reference for packet and reflection updates after client revisions.
   Packet preflight also requires the live packet length field/multiplier and vetted factory capacities;
   run `./gradlew test` to cover byte fixtures, zero-consumption rejection, and the pinned injected-client ABI.
-- `docs/ai-integration.md` redirects here.
 - `docs/llms/overview.md` is the header of the generated `llms.txt` files: install steps, a minimal plugin and the key rules for plugin authors.
   The guide list and descriptions live in `src/llms/java/com/kraken/llms/LlmsGenerator.java`; add new plugin-author guides to `GUIDES` there
   (unlisted `docs/*.md` files are linked under "Optional").

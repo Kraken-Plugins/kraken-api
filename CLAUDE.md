@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Kraken API is a Java 17 library that extends the RuneLite (Old School RuneScape) client API with query, service, interaction, and simulation layers for plugin authors. It publishes a shaded jar (`com.github.kraken:kraken-api`) to GitHub Packages / Maven Local and attaches it, with sources/javadoc jars and the generated `llms.txt` files, to each GitHub release as public assets. It is a library, not an application — the only runnable thing is a RuneLite client launched with test plugins loaded.
+Kraken API is a Java 17 library that extends the RuneLite (Old School RuneScape) client API with query, service, interaction, and simulation layers for plugin authors. It publishes a shaded jar (`com.github.kraken:kraken-api`) to the public Maven repository `https://repo.kraken-plugins.com`, GitHub Packages and Maven Local, and attaches it, with sources/javadoc jars and the generated `llms.txt` files, to each GitHub release as public assets. It is a library, not an application — the only runnable thing is a RuneLite client launched with test plugins loaded.
 
 `AGENTS.md` in the repo root is the maintained agent guide and carries the project's policies (code reuse, layer boundaries, testing, commits). Read it alongside this file; keep both updated when commands, paths, or workflows change.
 
@@ -16,7 +16,7 @@ Kraken API is a Java 17 library that extends the RuneLite (Old School RuneScape)
 ./gradlew test                           # JUnit 5 suite (src/test/java/unit/**), ~10s
 ./gradlew test --tests '*PlannerTest'    # single test class
 ./gradlew test --tests '*PlannerTest.plansAgainstBusyWaveWithinBudget'
-./gradlew :simulation:test               # the simulation module's tests, the recorded wave gate included
+./gradlew :simulation:test               # the simulation module's tests, the throughput gate included
 ./gradlew :simulation:simulationBenchmark   # JMH rollout benchmarks (rollouts per 15 ms = 15,000,000 / ns per op)
 ./gradlew clean build publishToMavenLocal shadowJar   # full build + install to ~/.m2
 VERSION=1.0.0-SNAPSHOT-LOCAL ./gradlew clean build publishToMavenLocal shadowJar
@@ -33,9 +33,9 @@ Most API behavior can only be validated inside a live game client. Run the main 
 plugins.api.ApiTestPlugin --developer-mode        # API test suite plugin
 ```
 
-`PluginRunnerTest` treats `args[0]` as a plugin class name, loads it via `ExternalPluginManager.loadBuiltin`, and passes the rest to `RuneLite.main`. `./gradlew runelite` launches `plugins.api.ApiTestPlugin` that way; use the IDE when you want a different plugin or a debugger attached.
+`PluginRunnerTest` treats `args[0]` as a plugin class name, loads it via `ExternalPluginManager.loadBuiltin`, and passes the rest to `RuneLite.main`. Run it from the IDE; use a different first argument for another plugin or attach a debugger there.
 
-`docs/TESTS.md` lists the in-game preconditions each harness test needs (location, bank contents, skill levels). Most assume Varrock West Bank.
+`docs/TESTS.md` lists the in-game preconditions each harness test needs (location, bank contents, skill levels). Most assume Varrock East Bank.
 
 ## Architecture
 
@@ -113,8 +113,6 @@ plugin in `kraken-plugins` records, tests and saves rows in a live client.
 - `unit/**` — real JUnit 5 tests, the only thing `./gradlew test` runs.
 - `plugins/**` — RuneLite plugins used as the manual harness and as reference examples for API consumers (`plugins/api/` is the canonical usage example; `plugins/api/tests/BaseApiTest` with `@Before`/`@After` is a hand-rolled in-client harness whose tests are registered in `ApiTestPlugin.registerTest(...)` and toggled from `ApiTestConfig`).
 
-`build.gradle` adds `tests/sim` as an extra test srcDir (currently absent) and excludes `unit/plugins/colosseumv2/**` (orphaned tests for a removed plugin).
-
 ## Dependency rules
 
 RuneLite, guice, guava, gson, slf4j, and lombok are `compileOnly` on purpose — RuneLite supplies them at runtime, and bundling them causes classloader/version conflicts. The only `implementation` dependency is the repository's own `simulation` project, so the shaded jar holds only Kraken's own classes and resources. Do not promote a `compileOnly` dependency to `implementation`, and think hard before adding any new runtime dependency.
@@ -124,7 +122,7 @@ RuneLite, guice, guava, gson, slf4j, and lombok are `compileOnly` on purpose —
 - Java 17 toolchain; Lombok is used where surrounding code already uses it.
 - Never hand-write a private no-args constructor (e.g. to prevent instantiating a utility class). Annotate the class with `@NoArgsConstructor(access = AccessLevel.PRIVATE)` instead.
 - Descriptive names, no abbreviations. Search for an existing helper before writing a new one — refactor to generalize rather than duplicate.
-- Never hand-edit `build/**`, `docs/kraken-api/**` or the generated `llms*.txt` files. The llms files come from `docs/llms/overview.md`, `docs/*.md` and the generator in `src/llms/` (a Javadoc doclet that also renders Lombok-generated members).
+- Never hand-edit `build/**` or the generated `llms*.txt` files. The llms files come from `docs/llms/overview.md`, `docs/*.md` and the generator in `src/llms/` (a Javadoc doclet that also renders Lombok-generated members).
 - When adding block comments to classes or methods avoid saying what the method did previously or why there was an error in previous versions of the code. Stick to what the code actively does now, since it has been changed.
 - Commits: sign off with `git commit -s`. Project policy is that AI agents are **never** listed as commit co-authors — omit any `Co-Authored-By` trailer naming an AI.
 - Versioning is automated: CI bumps the patch on merge to `master`; bump `version.txt` manually for a minor/major base.

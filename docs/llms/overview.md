@@ -26,7 +26,7 @@ unzip -q kraken-api-sources.jar -d kraken-api-sources
 ## Gradle setup
 
 Install the Kraken client first: install RuneLite (https://runelite.net), then download
-https://seaweed.kraken-plugins.com/kraken-bootstrap-static/KrakenLauncher-Windows.zip, unzip it and run
+https://github.com/Kraken-Plugins/kraken-launcher/releases/latest/download/KrakenLauncher-Windows.zip, unzip it and run
 `KrakenInstaller.exe`. The Kraken Gradle plugin (https://github.com/Kraken-Plugins/kraken-gradle-plugin) then launches
 that client with the plugin being built sideloaded. Both the Gradle plugin and the Kraken API come from the public
 Maven repository `https://repo.kraken-plugins.com`, which needs no token.
@@ -46,7 +46,7 @@ rootProject.name = 'my-plugin'
 ```groovy
 // build.gradle
 plugins {
-    id 'com.krakenplugins.plugin' version '0.1.1'
+    id 'com.krakenplugins.plugin' version '0.2.1'
 }
 
 def krakenApiVersion = '{{VERSION}}'

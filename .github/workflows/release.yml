@@ -117,6 +117,17 @@ jobs:
           fail_on_unmatched_files: true
           files: release-assets/*
 
+      # The docs site builds its API guides, Javadoc and llms files from the latest release.
+      - name: Rebuild the docs site
+        env:
+          GH_TOKEN: ${{ secrets.FRONTEND_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::FRONTEND_DISPATCH_TOKEN is not set, so the docs site was not rebuilt for $VERSION"
+            exit 0
+          fi
+          gh api repos/Kraken-Plugins/kraken-frontend/dispatches -f event_type=docs-updated
+
       - name: Upload JAR to SeaweedFS
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.SEAWEED_ACCESS_KEY }}

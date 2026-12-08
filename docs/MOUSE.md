@@ -7,20 +7,6 @@ The mouse is optional. Interactions performed through queries and services (`int
 click the mouse; they go through the client's menu-action handler and packets directly (see [Interaction](INTERACTION.md)). Use `VirtualMouse`
 when you want the cursor to visibly move as well.
 
-## Table of Contents
-- [VirtualMouse](#virtualmouse)
-- [Mouse Movement Strategies](#mouse-movement-strategies)
-    - [Wind Strategy](#wind-strategy)
-    - [Bezier Strategy](#bezier-strategy)
-    - [Linear Strategy](#linear-strategy)
-    - [Instant Strategy](#instant-strategy)
-    - [No Movement Strategy](#no-movement-strategy)
-    - [Replay Strategy](#replay-strategy)
-- [Clicking](#clicking)
-- [Recording Mouse Gestures](#recording-mouse-gestures)
-- [Loading Gesture Libraries](#loading-gesture-libraries)
-- [Examples](#examples)
-
 ## VirtualMouse
 
 The `VirtualMouse` class is the main entry point for interacting with the mouse.
@@ -149,7 +135,7 @@ These control the temporal speed of the mouse by defining the sleep duration (in
 
 This acts as a terminal velocity cap. It restricts the maximum number of pixels the cursor can travel in a single processing loop.
 
-* **Purpose:** Prevents the physics engine from accumulating too much velocity and "teleporting" the mouse across the screen instantly, which is a flag for bot detection.
+* **Purpose:** Prevents the physics engine from accumulating too much velocity and "teleporting" the mouse across the screen instantly.
 * **Adjustment:** Increase this for cross-screen movements on high-resolution displays; decrease it for precise, short-range interactions.
 
 #### `targetArea`
@@ -164,8 +150,6 @@ Defines the radius (in pixels) around the exact target point where the "approach
 
 
 * **Tuning:** A larger area ensures the mouse slows down sooner. A smaller area keeps the mouse moving fast until the very last moment.
-
----
 
 #### Quick Tuning Reference
 
@@ -231,9 +215,8 @@ virtualMouse.move(target, MouseMovementStrategy.BEZIER);
 
 Moves the mouse in a straight line with a specified number of steps. Useful for debugging or specific mechanical movements.
 
-**Note:** You must set the number of steps before using this strategy if you are accessing the underlying implementation directly,
-but via `VirtualMouse`, it uses default settings or requires configuration if exposed.
-
+The strategy refuses to move until its step count is above zero. Setting `LINEAR` as the default strategy sets 50 steps; when
+you pass `LINEAR` per call, set the steps yourself first.
 
 ```java
 // Set the number of steps based on the movement that needs to be made
@@ -382,18 +365,3 @@ public void interactWithObject() {
 }
 ```
 
-### Example 3: Recording a Session
-
-```java
-@Inject
-private MouseRecorder recorder;
-
-public void recordSession() {
-    recorder.start("pking_switches");
-    
-    // ... User performs actions manually ...
-    
-    // Later, when finished
-    recorder.stop();
-}
-```

@@ -1,14 +1,12 @@
 # Automation Scripts
 
-The `Script` class (`com.kraken.api.core.script.Script`) is the foundational component for any long-running process within the Kraken API.
-It acts as the entry point and primary orchestrator for your script's logic, 
-providing a structured way to manage its lifecycle and interact with the game world.
+The `Script` class (`com.kraken.api.core.script.Script`) is the base for any long-running process in the Kraken API. It runs
+your logic once per game tick and manages the lifecycle around it.
 
 ## Core Concepts
 
-At its heart, a `Script` is designed to be a long-running process that executes a series of actions and works based off of 
-RuneScape's natural tick (0.6s) system. It provides methods for initialization, execution, and termination, allowing you to define the behavior of your script
-from start to finish.
+A `Script` executes a series of actions off RuneScape's 0.6 second game tick. You define what it does at start, on every
+tick and at stop.
 
 ### Lifecycle Methods
 
@@ -112,9 +110,6 @@ public class FishingPlugin extends Plugin {
     protected void shutDown() {
         script.stop(); // Calls Script.onStop()
     }
-    
-    // TODO Add a panel for your plugin with stop, start, pause, resume buttons to your Scripts UI.
-    // control these UI elements with script.resume(), script.pause(), script.stop(), and script.start(), the skies the limit!
 
     @Subscribe
     private void onGameStateChanged(final GameStateChanged event) {
@@ -294,19 +289,9 @@ class MyPlugin extends Plugin {
 
 `breakManager.triggerBreak("reason")` forces a break, and `isOnBreak()` tells you whether one is in progress.
 
-## Continued Reading
+## Priority and examples
 
-As you develop your skills as a scripter, you will likely run into issues where tasks need to be executed in some priority order where
-certain tasks take precedence over other ones. The Kraken API ships with a `PriorityTask` abstraction (an `AbstractTask` with a `getPriority()` method) to help you implement your task
+When tasks need a priority order, the API ships with a `PriorityTask` abstraction (an `AbstractTask` with a `getPriority()` method) to help you implement your task
 execution logic using a data structure like an ordered list or a priority queue.
 
-By using the Loop and Task system, you achieve:
-
--   **Modularity**: Each task is a self-contained unit of logic.
--   **Readability**: It's easier to understand what your script is doing by looking at its individual tasks.
--   **Maintainability**: Changes to one task are less likely to affect others.
--   **Testability**: Individual tasks can be tested in isolation.
--   **Flexibility**: You can easily reorder, add, or remove tasks to change your script's behavior.
-
-If you are interested, you should check out the [Kraken Example Plugins](https://github.com/cbartram/kraken-example-plugin) which provide complete, best-practice
-examples of using the API within RuneLite plugins.
+The [Kraken Example Plugins](https://github.com/Kraken-Plugins/kraken-example-plugin) are complete plugins that use the API.

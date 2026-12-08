@@ -34,9 +34,9 @@ Use at your own risk. The developers are not responsible for any consequences re
 ## Quick Start
 
 **1. Install the Kraken client.** Install [RuneLite](https://runelite.net) first, then download the
-[Kraken launcher for Windows](https://seaweed.kraken-plugins.com/kraken-bootstrap-static/KrakenLauncher-Windows.zip),
-unzip it and run `KrakenInstaller.exe`. The client provides RuneLite and the Kraken API at runtime, so your plugin
-can compile against them.
+[Kraken launcher for Windows](https://github.com/Kraken-Plugins/kraken-launcher/releases/latest/download/KrakenLauncher-Windows.zip),
+unzip it and run `KrakenInstaller.exe` (macOS: see [Download & Install](https://kraken-plugins.com/docs/client/download)).
+The client provides RuneLite and the Kraken API at runtime, so your plugin only compiles against them.
 
 **2. Set up your Gradle build.** You'll need [Java 17+](https://adoptium.net/). Set `krakenApiVersion` to the latest release:
 [![Latest release](https://img.shields.io/github/v/release/Kraken-Plugins/kraken-api?label=latest)](https://github.com/Kraken-Plugins/kraken-api/releases/latest)
@@ -56,25 +56,23 @@ rootProject.name = 'my-plugin'
 ```groovy
 // build.gradle
 plugins {
-    id 'com.krakenplugins.plugin' version '0.1.1'
+    id 'com.krakenplugins.plugin' version '0.2.1'
 }
 
-def krakenApiVersion = 'X.Y.Z' // the latest release, e.g. 5.1.7
-
-repositories {
-    maven { url = 'https://repo.runelite.net' }
-    maven { url = 'https://repo.kraken-plugins.com' }
-    mavenCentral()
+kraken {
+    apiVersion = 'X.Y.Z'        // the latest release (badge above); adds com.github.kraken:kraken-api
+    runeliteVersion = '1.13.9'  // adds net.runelite:client
+    lombokVersion = '1.18.30'   // optional
 }
 
-dependencies {
-    compileOnly 'net.runelite:client:latest.release'
-    compileOnly "com.github.kraken:kraken-api:$krakenApiVersion"
-
-    compileOnly 'org.projectlombok:lombok:1.18.30'
-    annotationProcessor 'org.projectlombok:lombok:1.18.30'
+// The client runs Java 17. Keep this if you build with a newer JDK.
+tasks.withType(JavaCompile).configureEach {
+    options.release = 17
 }
 ```
+
+The plugin adds the Kraken, RuneLite and Maven Central repositories and declares the API and RuneLite as
+`compileOnly` (the client provides them at runtime) and `testImplementation`.
 
 **3. Inject the API into your plugin.**
 
@@ -105,7 +103,7 @@ port 5005, or `--profile <name>` to log in as a linked Jagex profile. `./gradlew
 compile against works with the one the client runs. See the [Kraken Gradle plugin](https://github.com/Kraken-Plugins/kraken-gradle-plugin) for more options, and the
 [Kraken Example Plugins](https://github.com/Kraken-Plugins/kraken-example-plugin) for a multi-plugin build.
 
-That's it. See [API Usage](#api-usage) for more of what the API can do. Point an AI coding agent at
+Read the [guides](docs/index.md) for what the API can do, and point an AI coding agent at
 [`llms-full.txt`](#ai-agents-and-llmstxt) so it knows the whole API too.
 
 > To share your plugin, build it with `./gradlew jar`; players drop the jar from `build/libs` into
@@ -172,105 +170,48 @@ Each release also attaches [`llms.txt`](https://llmstxt.org) files, which are ho
 - `llms-api.txt`: every public type and member (including Lombok-generated getters and builders) as Java stubs with one-line Javadoc summaries
 
 Point a coding agent at `https://github.com/Kraken-Plugins/kraken-api/releases/latest/download/llms-full.txt` to give it
-everything it needs to write a plugin. To regenerate them locally, run `VERSION=X.Y.Z ./gradlew generateLlmsTxt` (output in `build/llms`).
+everything it needs to write a plugin. To regenerate them locally, run `VERSION=X.Y.Z ./gradlew generateLlmsTxt` (output in `build/llms`, or the directory given by `-PllmsOutput=<dir>`).
 
 ### GitHub Packages
 
-The API is also published to GitHub Packages, which requires authentication even for public packages. To use it, either:
-- `export GITHUB_ACTOR=<YOUR_GITHUB_USERNAME>; export GITHUB_TOKEN=<GITHUB_PAT`
-- or add the following to your `gradle.properties` file: `gpr.user=your-github-username gpr.key=your-personal-access-token`
-
-More information on generating a GitHub Personal Access token can [be found below](#authentication).
-
-###  Authentication
-
-Since the API packages are hosted on [GitHub Packages](https://docs.github.com/en/packages/learn-github-packages/introduction-to-github-packages) you will
-need to generate a [Personal Access Token (PAT)](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens?versionId=free-pro-team%40latest&productId=packages&restPage=learn-github-packages%2Cintroduction-to-github-packages) on GitHub
-to authenticate and pull down the API.
-
-You can generate a GitHub PAT by navigating to your [GitHub Settings](https://github.com/settings/personal-access-tokens)
-and clicking "Generate new Token." Give the token a unique name and optional description with read-only access to public repositories. Store the token
-in a safe place as it won't be viewable again. It can be used to authenticate to GitHub and pull Kraken API packages.
-
-> :warning: Do **NOT** share this token with anyone.
+Releases are also published to GitHub Packages, which requires a token even for public packages. Declare
+`https://maven.pkg.github.com/Kraken-Plugins/kraken-api` as a Maven repository with credentials from a
+[personal access token](https://github.com/settings/personal-access-tokens) that can read public repositories, set as
+`gpr.user` and `gpr.key` in `gradle.properties` or as `GITHUB_ACTOR` and `GITHUB_TOKEN`. Never share the token.
 
 ```groovy
-plugins {
-    id 'java'
-    id 'application'
-}
-
-
-// Replace with the package version of the API you need
-def krakenApiVersion = 'X.Y.Z'
-
-// Alternatively, you can use: `+` or `2.2.+` (for example) as the krakenApiVersion to float on the latest version within a safe boundary
-// so you don't have to constantly bump the version when new API changes are released!
-
-allprojects {
-    apply plugin: 'java'
-    repositories {
-        // You must declare this maven repository to be able to search and pull Kraken API packages
-        maven {
-            name = "GitHubPackages"
-            url = uri("https://maven.pkg.github.com/Kraken-Plugins/kraken-api")
-            credentials {
-                username = project.findProperty("gpr.user") ?: System.getenv("GITHUB_ACTOR")
-                password = project.findProperty("gpr.key") ?: System.getenv("GITHUB_TOKEN")
-            }
+repositories {
+    maven {
+        url = uri("https://maven.pkg.github.com/Kraken-Plugins/kraken-api")
+        credentials {
+            username = project.findProperty("gpr.user") ?: System.getenv("GITHUB_ACTOR")
+            password = project.findProperty("gpr.key") ?: System.getenv("GITHUB_TOKEN")
         }
-
-        // Jitpack is an alternative means of accessing the API Jar file
-        maven { url 'https://jitpack.io' }
     }
-}
-
-
-dependencies {
-    compileOnly group: 'com.github.kraken', name:'kraken-api', version: krakenApiVersion
-    // ... other dependencies
 }
 ```
 
-## API Design & Methodology
+## Guides
 
-For more information around how the API is designed, please see [API docs](docs/API.md)
+The full list is in the [documentation index](docs/index.md).
 
-## Scripting
-
-For more information on writing scripts using the Kraken API,  
-check out the detailed [scripting guide](docs/SCRIPTING.md).
-
-## Mouse Movement
-
-For more information on mouse movement in the API check out the
-detailed [mouse movement guide](docs/MOUSE.md)
-
-## Utilities
-
-The Kraken API also ships with a variety of useful utilities for plugins from logging, mouse, and table overlays to
-custom RuneLite events, randomization, math and string methods! To learn more about Kraken's extra utilities, check out [this doc](docs/UTILITIES.md).
+- [API design and usage](docs/API.md): services, queries and the `Context`.
+- [Scripting](docs/SCRIPTING.md): scripts, tasks and break handling.
+- [Walker](docs/WALKER.md): walking anywhere, including transports.
+- [Mouse movement](docs/MOUSE.md) and [Utilities](docs/UTILITIES.md).
+- [Game updates](docs/UPDATING.md) and the [testing guide](docs/TESTS.md), for contributors.
 
 ## Simulation
 
-The API ships a deterministic, allocation free tick model of OSRS encounters (`com.kraken.api.simulation`): NPC
-movement, line of sight, attack cadence, hits in flight and the player's turn, with encounter mechanics supplied by
-content packs, plus the live capture helpers in `com.kraken.api.simulation.live`. See the [simulation guide](docs/SIMULATION.md).
+The API ships a deterministic, allocation free tick model of OSRS encounters: NPC movement, line of sight, attack cadence,
+hits in flight and the player's turn, with encounter mechanics supplied by content packs. The core is the `simulation/`
+Gradle subproject (`com.kraken.api.simulation`), shaded into `kraken-api.jar`, and `com.kraken.api.simulation.live`
+captures snapshots from a live client. See the [simulation guide](docs/SIMULATION.md).
 
-### Colosseum Simulator 
-
-There is a separate port of the [Colosseum Line of Sight Simulation](https://los.colosim.com/) to Java contained in the repository's test sources for reference
-that can be run in its own GUI from the `colosim` package under `src/test/java`. It is not part of the published jar.
+A separate Java port of the [Colosseum Line of Sight Simulation](https://los.colosim.com/) lives in the test sources
+(`src/test/java/colosim`, run `ColoSimApp`) for reference. It is not part of the published jar.
 
 ![colosseum-sim](./images/colosim.png)
-
-## Game Updates
-
-Please see the game updates and [how to update the API guide](docs/UPDATING.md) for more detailed information.
-
-## Running Tests
-
-Please see the [testing guide](docs/TESTS.md) for more information on running tests.
 
 ## Development Workflow
 
@@ -285,13 +226,19 @@ Clone this repository with: `git clone  https://github.com/Kraken-Plugins/kraken
 
 ---
 
-## 🛠 Built With
+## Built With
 
-* [Java](https://www.java.org/) — Core language
-* [Gradle](https://gradle.org/) — Build tool
-* [RuneLite](https://runelite.net) — Used for as the backbone for the API
+* [Java](https://adoptium.net/): core language
+* [Gradle](https://gradle.org/): build tool
+* [RuneLite](https://runelite.net): the backbone of the API
 
 ---
+
+## Support
+
+- Questions, plugin purchases and license keys: the [Kraken Discord](https://discord.gg/9Tzgf9ePJy).
+- Service status: [status.kraken-plugins.com](https://status.kraken-plugins.com).
+- Issues with the API: [GitHub issues](https://github.com/Kraken-Plugins/kraken-api/issues).
 
 ## Buy me a coffee
 
@@ -301,7 +248,7 @@ If you enjoy the API and want to support the development of the project, please 
 
 ---
 
-## 🤝 Contributing
+## Contributing
 
 Fork the repository, branch from `master`, and open a pull request following the [development workflow](#development-workflow) above. Sign your commits with `git commit -s`.
 
@@ -309,33 +256,33 @@ If you'd like to see the work in our backlog, check out this [project board](htt
 
 ---
 
-## 🔖 Versioning
+## Versioning
 
 We use [Semantic Versioning](http://semver.org/).
 See the [tags on this repository](https://github.com/Kraken-Plugins/kraken-api/tags) for available releases.
 
-CI will automatically bump the patch version on each merge to master i.e. `1.1.4` -> `1.1.5`. If you want to bump 
+CI will automatically bump the patch version on each merge to master i.e. `1.1.4` to `1.1.5`. If you want to bump 
 a minor or major version then update the `version.txt` file in the root of the repository with the new version you
 want to use as a base.
 
-For example, moving from: `1.3.5` -> `1.4.0` the `version.txt` should be `1.4.0`. The next automatic build will use `1.4.1` then `1.4.2` etc...
+For example, moving from `1.3.5` to `1.4.0`, the `version.txt` should be `1.4.0`. The next automatic build will use `1.4.1` then `1.4.2` etc...
 until `version.txt` is updated to `1.5.0` or `2.0.0`.
 
 ---
 
-## 📜 License
+## License
 
 This project is licensed under the [GNU General Public License 3.0](LICENSE).
 
 ---
 
-## 🙏 Acknowledgments
+## Acknowledgments
 
-* **RuneLite** — For API's to work with and view in game data for Old School RuneScape
-* **Packet Utils** – [Plugin](https://github.com/Ethan-Vann/PacketUtils) from Ethan Vann providing access to complex packet sending functionality which was used to develop the `core.packet` package of the API
-* **Vitalite** – Vitalite for showing some incredible open source examples of dialogue, GE interactions, packets, mouse movement, and just working with the client in general
-* **Microbot** — For clever ideas on client and plugin interaction using reflection.
-* **[Lucid](https://github.com/lucid-plugins/SideloadPlugins) & [Kotori](https://github.com/OreoCupcakes/kotori-plugins/blob/master/kotoriutils/src/main/java/com/theplug/kotori/kotoriutils/rlapi/table/TableComponent.java) plugins** — For their open source implementation on the Table UI element.
+* **RuneLite**: the APIs to work with and view in game data for Old School RuneScape
+* **Packet Utils**: [Plugin](https://github.com/Ethan-Vann/PacketUtils) from Ethan Vann providing access to complex packet sending functionality which was used to develop the `core.packet` package of the API
+* **Vitalite**: for showing some incredible open source examples of dialogue, GE interactions, packets, mouse movement, and just working with the client in general
+* **Microbot**: for clever ideas on client and plugin interaction using reflection.
+* **[Lucid](https://github.com/lucid-plugins/SideloadPlugins) & [Kotori](https://github.com/OreoCupcakes/kotori-plugins/blob/master/kotoriutils/src/main/java/com/theplug/kotori/kotoriutils/rlapi/table/TableComponent.java) plugins**: for their open source implementation on the Table UI element.
 
 [contributors-shield]: https://img.shields.io/github/contributors/Kraken-Plugins/kraken-api.svg?style=for-the-badge
 [contributors-url]: https://github.com/Kraken-Plugins/kraken-api/graphs/contributors

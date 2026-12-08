@@ -1,8 +1,8 @@
 # Using the API
 
-The API is designed around RuneLite and as such expects to be running within the context of the RuneLite client. Trying to run
-the API on its own will generally result in strange dependency errors with Guice or issues finding implementations for many of 
-RuneLite's own API interfaces.
+The API runs inside the RuneLite client (the Kraken client provides it at runtime); running it on its own produces Guice
+errors and missing RuneLite implementations. To add it to a plugin project, see the
+[Quick Start](https://github.com/Kraken-Plugins/kraken-api#quick-start).
 
 ## API Design & Methodology
 
@@ -26,13 +26,13 @@ Dependency injection ensures that your script classes remain lightweight, testab
 
 The Service API paradigm is useful for static widgets or global game entities, for example:
 
-- Bank interface – There is only a single bank interface to open, close, and set withdrawal modes on
-- Shops – One shop is open at a time, and buying under a price or coin limit is a global concern rather than a per item one (see [Shops](SHOPS.md))
-- Prayers – A finite number of static prayer widgets
-- Spells – A fixed number of in-game spells
-- UI – Static utilities for calculating UI element bounds, interfacing with dialogue, and switching client tabs
-- Camera – A single camera exists and is centered around your local player (`ctx.cameras().first()` doesn't really make much sense!)
-- Walking – Getting from one place to another is a global concern spanning the whole map rather than a per entity one (see [Walker](WALKER.md))
+- Bank interface: There is only a single bank interface to open, close, and set withdrawal modes on
+- Shops: One shop is open at a time, and buying under a price or coin limit is a global concern rather than a per item one (see [Shops](SHOPS.md))
+- Prayers: A finite number of static prayer widgets
+- Spells: A fixed number of in-game spells
+- UI: Static utilities for calculating UI element bounds, interfacing with dialogue, and switching client tabs
+- Camera: A single camera exists and is centered around your local player (`ctx.cameras().first()` doesn't really make much sense!)
+- Walking: Getting from one place to another is a global concern spanning the whole map rather than a per entity one (see [Walker](WALKER.md))
 - etc...
 
 If you needed to toggle a prayer, cast a spell, or close the bank, then the service API paradigm would suit your plugin
@@ -236,25 +236,24 @@ The Kraken API exposes both high and low-level functions for working with
 game objects, NPC's, movement, pathing, network packets, and more.
 The list below describes the packages developers are most likely to use when writing scripts or plugins.
 
-- `core` - Abstract base classes (`AbstractQuery`, `AbstractEntity`, `Interactable`) used by the rest of the API.
-    - `core.interaction` - The `InteractionManager` and the reflective `doAction` dispatch behind every `interact(...)` call.
-    - `core.packet` - Low level packet construction and the `MousePackets`, `MovementPackets` and `WidgetPackets` helpers.
-    - `core.script` - The `Script`, `Task` and break-handling classes described in [Scripting](SCRIPTING.md).
-    - `core.hooks` - `HooksLoader` and the `hooks.json` mappings of obfuscated client members.
-- `service` - High level API's for directly interacting with static/global game elements such as banking, prayer, spells, dialogue, shops and walking.
-- `query` - The query API classes for finding and interacting with dynamic game elements like: inventory, npcs, players, game objects, and more.
-- `input` - Keyboard and [mouse](MOUSE.md) input.
-- `overlay` - Simple and common overlays which can be directly used in RuneLite plugins, e.g. mouse position, tables and log panels.
-- `util` - Math, random and string helpers.
-
-Simulation code (tick engines, NPC pathing, line of sight) lives in the repository's test sources rather than the published jar.
+- `core`: Abstract base classes (`AbstractQuery`, `AbstractEntity`, `Interactable`) used by the rest of the API.
+    - `core.interaction`: The `InteractionManager` and the reflective `doAction` dispatch behind every `interact(...)` call.
+    - `core.packet`: Low level packet construction and the `MousePackets`, `MovementPackets` and `WidgetPackets` helpers.
+    - `core.script`: The `Script`, `Task` and break-handling classes described in [Scripting](SCRIPTING.md).
+    - `core.hooks`: `HooksLoader` and the `hooks.json` mappings of obfuscated client members.
+- `service`: High level API's for directly interacting with static/global game elements such as banking, prayer, spells, dialogue, shops and walking.
+- `query`: The query API classes for finding and interacting with dynamic game elements like: inventory, npcs, players, game objects, and more.
+- `input`: Keyboard and [mouse](MOUSE.md) input.
+- `overlay`: Simple and common overlays which can be directly used in RuneLite plugins, e.g. mouse position, tables and log panels.
+- `util`: Math, random and string helpers.
+- `simulation`: A deterministic tick model of NPC encounters and the helpers that capture a live client into it, described in [Simulation](SIMULATION.md).
 
 ### Packets
 
 When the `Context` is built, the API reads `hooks.json` to find the client members it needs and prepares the reflective calls it uses to
 interact with the game. Most interactions call the client's own `doAction` method, which builds and queues the packet exactly as a real
-click would. Five packets are built and sent by the API itself: `EVENT_MOUSE_CLICK`, `MOVE_GAMECLICK`, `RESUME_COUNTDIALOG`,
-`RESUME_OBJDIALOG` and `RESUME_STRINGDIALOG`. In both cases client methods are invoked with reflection; the API does not modify the client's bytecode.
+click would. Six packets are built and sent by the API itself: `EVENT_MOUSE_CLICK`, `MOVE_GAMECLICK`, `RESUME_COUNTDIALOG`,
+`RESUME_OBJDIALOG`, `RESUME_STRINGDIALOG` and `EVENT_APPLET_FOCUS`. In both cases client methods are invoked with reflection; the API does not modify the client's bytecode.
 
 Packet source code can be [viewed here](https://github.com/Kraken-Plugins/kraken-api/tree/master/src/main/java/com/kraken/api/core/packet). The core foundation of packets, 
 mappings, and client deobfuscation techniques would not be possible without the [EthanVann API](https://github.com/Ethan-Vann/PacketUtils/tree/master). Please see the README.md 
