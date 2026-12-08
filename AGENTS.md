@@ -161,7 +161,7 @@ The following files or directories are generated or derived; edit their sources 
     written by `scripts/WalkerCacheDump.java` (see `docs/WALKER.md`). `src/main/resources/walker/transports.json` is hand written.
   - `llms.txt`, `llms-full.txt`, `llms-api.txt` (release assets and `kraken-frontend/public/`)
   - Source: `docs/llms/overview.md`, the guides in `docs/*.md` and the public API in `src/main/java/com/kraken/api/**`
-  - Regenerate: `VERSION=<release> ./gradlew generateLlmsTxt` (writes `build/llms/`; add `-PllmsOutput=../kraken-frontend/public` to refresh the website copy)
+  - Regenerate: `VERSION=<release> ./gradlew generateLlmsTxt` (writes `build/llms/`). The docs site needs no copy: its CI takes the llms files, the Javadoc jar and the `docs/*.md` guides from the latest release, and `release.yml` triggers that rebuild (`FRONTEND_DISPATCH_TOKEN`)
 
 Do not treat these as hand-edited sources.
 
