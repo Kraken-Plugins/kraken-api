@@ -165,7 +165,7 @@ the player), which is what a capture replay compares with the game's.
   combat, engine, modifiers, the colosim oracle parity tests, determinism and zero allocation. Nothing in this
   module checks the pack against recorded games; Auto Colosseum V2 does that for its own engine by replaying RSProx
   captures.
-- `colosseum/ThroughputGateTest`: horizon 10 rollouts on V2's wave 8 throughput board, floor 700 per 15 ms.
+- `colosseum/ThroughputGateTest`: horizon 10 rollouts on V2's wave 8 throughput board, floor 700 per 15 ms, judged on the fastest of eight batches of 1,000 so a busy CI runner does not fail it.
 
 `./gradlew :simulation:simulationBenchmark` runs the JMH benchmarks (`RolloutBenchmark`, `AdvanceTickBenchmark`,
 in `src/jmh`, not in the jar) on the same board; rollouts per 15 ms deadline = 15,000,000 / ns per op.
