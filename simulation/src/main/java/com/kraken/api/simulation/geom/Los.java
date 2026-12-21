@@ -67,8 +67,9 @@ public final class Los {
 
     /**
      * Whether the player standing at (px,py) can attack a footprint with a weapon of the given style and effective
-     * range: melee needs cardinal adjacency, ranged and magic cast the ray from the player toward the nearest
-     * footprint tile, and a player under the footprint cannot attack it.
+     * range: melee at range 1 needs cardinal adjacency, everything else, a halberd's melee at range 2 included, needs
+     * the nearest footprint tile within range (Chebyshev) and a clear ray to it. A player under the footprint cannot
+     * attack it.
      * @param g the arena
      * @param px the player's x
      * @param py the player's y
@@ -81,7 +82,7 @@ public final class Los {
      */
     public static boolean playerCanAttack(Grid g, int px, int py, int nx, int ny, int size,
                                           int styleCode, int range) {
-        if (styleCode == Style.MELEE) {
+        if (styleCode == Style.MELEE && range <= 1) {
             return meleeAdjacent(nx, ny, size, px, py);
         }
         if (px >= nx && px <= nx + size - 1 && py >= ny && py <= ny + size - 1) {

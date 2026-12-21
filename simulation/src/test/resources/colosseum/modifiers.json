@@ -26,6 +26,6 @@
     "solarflare.gaps": "capture section 11 and 12c: four flares from wave tick 0, one per pillar, each circling the 5x5 square round its pillar clockwise from the corner tile nearest the arena centre; a step every 2 ticks along a side and 7 on leaving a corner at I, 2 everywhere at II, 1 along a side and 2 at a corner at III. The first step's timing after the add is inferred (taken as leaving a corner)",
     "solarflare.contactDamage": "VERIFY-INGAME (more damage at higher tiers)",
     "totemic": "capture section 11: a totem per monster at half health or less on the tile SW of its SW tile, healing it at add+7 and every 6 by 30% of its max capped at 75, the heal landing 6 ticks on; 1 hitpoint; respawn VERIFY-INGAME",
-    "volatility": "capture: the blast comes on the dying NPC's [del] tick (corpse removal), centred on its centre tile; radius and damage VERIFY-INGAME"
+    "volatility": "capture: the blast comes on the dying NPC's [del] tick (corpse removal), centred on its centre tile. radiusBeyondSize: wiki (a 3x3 manticore blasts 5x5 at I and 7x7 at II) and Auto Colosseum V2's capture at I (hits at 1 tile, none at 2 or at 4 from a manticore); damage VERIFY-INGAME (20 and 24 recorded at I)"
   }
 }

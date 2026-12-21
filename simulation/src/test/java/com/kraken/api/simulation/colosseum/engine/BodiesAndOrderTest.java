@@ -7,6 +7,7 @@ import com.kraken.api.simulation.hits.Style;
 import com.kraken.api.simulation.data.MechanicsData;
 import com.kraken.api.simulation.player.Command;
 import com.kraken.api.simulation.geom.Coords;
+import com.kraken.api.simulation.tick.AttackListener;
 import com.kraken.api.simulation.world.Frame;
 import com.kraken.api.simulation.world.SimState;
 import org.junit.Test;
@@ -63,6 +64,41 @@ public class BodiesAndOrderTest {
         fx.ticks(1);
         assertFalse("deleted on tick 5", fx.st.corpse(0));
         assertEquals("a later index steps in on the deletion tick", Coords.pack(13, 16), fx.st.npcPos[1]);
+    }
+
+    /**
+     * A42 (RSProx capture of waves 1 to 4: of 25 kills, 5 stepped and 3 launched on the tick
+     * of the hitsplat that emptied the bar, none on the tick after, and the 3 launches all
+     * reached the player): the player's hits land after the NPC turns.
+     */
+    @Test
+    public void anNpcWhoseBarEmptiesTakesThatTicksTurnAndItsHitStillLands() {
+        ScenarioFixture fx = new ScenarioFixture();
+        fx.player(16, 16);
+        fx.npc(0, "jaguar_warrior", 12, 16);
+        fx.npc(1, "serpent_shaman", 16, 20);
+        fx.finish();
+        int[] launches = new int[2];
+        fx.engine.attackListener = new AttackListener() {
+            @Override
+            public void onNpcAttack(int slot, int style, int tick) {
+                launches[slot]++;
+            }
+        };
+        for (int slot = 0; slot < 2; slot++) {
+            Hits.push(fx.st, Hits.vsNpc(Hits.encode(1, Style.MELEE, 200, 0, Hits.SRC_PLAYER, slot, 1)));
+        }
+        fx.tick(Command.NONE);
+        assertFalse(fx.st.alive(0));
+        assertFalse(fx.st.alive(1));
+        assertEquals("the jaguar stepped on its kill tick", Coords.pack(13, 16), fx.st.npcPos[0]);
+        assertEquals("the shaman cast on its kill tick", 1, launches[1]);
+        fx.ticks(1);
+        assertEquals("dead from the next tick", Coords.pack(13, 16), fx.st.npcPos[0]);
+        assertEquals(1, launches[1]);
+        int hp = fx.st.hpExpected;
+        fx.ticks(2);
+        assertTrue("the dead shaman's cast lands", fx.st.hpExpected < hp);
     }
 
     @Test

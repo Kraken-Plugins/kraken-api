@@ -2,7 +2,9 @@ package com.kraken.api.simulation.live;
 
 import com.kraken.api.simulation.world.SimState;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * Attack cadence tracking from the animation stream ({@link AnimationStamper} feeds it). The launch tick is stamped
@@ -20,6 +22,10 @@ public final class CooldownTracker {
     private final boolean[] launchBlocked = new boolean[SimState.MAX_NPCS];
 
     private int lastPlayerAttackTick = Integer.MIN_VALUE;
+    /** Speed of the weapon that attack was made with, 0 when it was not given. */
+    private int playerAttackSpeed;
+    /** Bites since that attack as {client tick, attack delay}, in order. */
+    private final List<int[]> bites = new ArrayList<>();
 
     /** Creates an empty tracker; every slot reads unstamped. */
     public CooldownTracker() {
@@ -43,11 +49,46 @@ public final class CooldownTracker {
     }
 
     /**
-     * Records the player's attack animation.
+     * Records the player's attack animation when the weapon's speed is not known: each read then uses the speed it is
+     * given. Prefer {@link #stampPlayerAttack(int, int)}, which a weapon swap after the attack does not mislead.
      * @param animationTick the client tick of the animation
      */
     public void stampPlayerAttack(int animationTick) {
+        stampPlayerAttack(animationTick, 0);
+    }
+
+    /**
+     * Records the player's attack animation with the speed of the weapon it attacked with, which decides when it may
+     * attack again whatever it wears by then.
+     * @param animationTick the client tick of the animation
+     * @param attackSpeed the weapon's attack speed, 0 when not known
+     */
+    public void stampPlayerAttack(int animationTick, int attackSpeed) {
         lastPlayerAttackTick = animationTick;
+        playerAttackSpeed = attackSpeed;
+        bites.clear();
+    }
+
+    /**
+     * Records that eating delayed the player's next attack: the wait still running, or none, grows by the food's
+     * delay. Eating goes down before the attack of the same tick, so report the bite first and the attack after it.
+     * @param clientTick the client tick of the bite
+     * @param ticks the attack delay, 3 for most food and 2 for a karambwan
+     */
+    public void delayPlayerAttack(int clientTick, int ticks) {
+        bites.add(new int[]{clientTick, ticks});
+    }
+
+    /** The first tick the player may attack on, or MIN_VALUE when nothing holds it back. */
+    private int playerReadyTick(int fallbackSpeed) {
+        int ready = lastPlayerAttackTick;
+        if (ready != Integer.MIN_VALUE) {
+            ready += playerAttackSpeed > 0 ? playerAttackSpeed : fallbackSpeed;
+        }
+        for (int[] bite : bites) {
+            ready = Math.max(ready, bite[0]) + bite[1];
+        }
+        return ready;
     }
 
     /**
@@ -77,16 +118,15 @@ public final class CooldownTracker {
 
     /**
      * The player's attack check runs before the end of tick decrement (the opposite of NPC ordering), so a captured
-     * value of speed minus elapsed minus 1 re attacks exactly {@code attackSpeed} ticks after the stamp.
-     * @param attackSpeed the weapon's attack speed
+     * value of speed minus elapsed minus 1 re attacks exactly the weapon's speed after the stamp, and later by what
+     * eating added.
+     * @param attackSpeed the attack speed for an attack stamped without one
      * @param clientTick the capture's client tick
-     * @return the player's cooldown to capture, -1 to attackSpeed
+     * @return the player's cooldown to capture, -1 or more; 0 when nothing was ever stamped
      */
     public int playerCooldownAt(int attackSpeed, int clientTick) {
-        if (lastPlayerAttackTick == Integer.MIN_VALUE) {
-            return 0;
-        }
-        return clamp(attackSpeed - (clientTick - lastPlayerAttackTick) - 1, -1, attackSpeed);
+        int ready = playerReadyTick(attackSpeed);
+        return ready == Integer.MIN_VALUE ? 0 : Math.max(-1, ready - clientTick - 1);
     }
 
     /**
@@ -151,6 +191,8 @@ public final class CooldownTracker {
         Arrays.fill(launchStyle, (byte) -1);
         Arrays.fill(launchBlocked, false);
         lastPlayerAttackTick = Integer.MIN_VALUE;
+        playerAttackSpeed = 0;
+        bites.clear();
     }
 
     private static int clamp(int v, int lo, int hi) {

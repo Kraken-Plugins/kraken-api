@@ -28,6 +28,7 @@ public final class TickContext {
     boolean canGainLos;
     boolean canAttack;
     boolean los;
+    boolean turnPassed;
 
     /** Free for the pack within one tick (a rule across NPCs of the tick); zeroed at the start of every tick. */
     public int tickScratch;
@@ -77,10 +78,18 @@ public final class TickContext {
     }
 
     /**
+     * Whether the NPC that is dying had already had its turn this tick, read in {@code NpcBehavior.onDeath}: a
+     * countdown that ticks in {@code onDeadTurn} first ticks on the next tick when it had, and still on this one when
+     * it had not. The player's hits land once every NPC has had its turn; a body's deletion can kill before that.
+     * @return true when its turn has passed
+     */
+    public boolean turnPassed() {
+        return turnPassed;
+    }
+
+    /**
      * The player's x at the start of the tick, the tile NPCs judge this tick. It is set when the NPC turns begin, so
-     * {@code PackRules.onTickStart} and the hooks run while the player's hits land on NPCs ({@code onNpcDamaged}, and
-     * {@code onDeath} and {@code onBodyDeleted} for those kills) still see the previous tick's value; read
-     * {@code SimState.playerPos} there.
+     * {@code PackRules.onTickStart} still sees the previous tick's value; read {@code SimState.playerPos} there.
      * @return the x
      */
     public int playerX() {

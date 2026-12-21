@@ -5,9 +5,12 @@ import com.kraken.api.simulation.colosseum.Mods;
 import com.kraken.api.simulation.hits.Style;
 import com.kraken.api.simulation.player.Command;
 import com.kraken.api.simulation.geom.Coords;
+import com.kraken.api.simulation.geom.Grid;
+import com.kraken.api.simulation.geom.Los;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -32,6 +35,60 @@ public class PlayerCombatTest {
         fx.ticks(4);
         assertEquals("second attack on tick 4 lands tick 7", 85, fx.st.npcHp[0]);
         assertEquals(40, fx.st.accDamageDealt);
+    }
+
+    /**
+     * A halberd reaches 2 tiles in every direction with a clear line, as 93 of the 146 recorded halberd attacks of
+     * Auto Colosseum V2's capture do (71 straight, 14 at 2 by 1, 8 at 2 by 2); other melee reaches the four sides.
+     */
+    @Test
+    public void aHalberdHitsFromTwoTilesAndOtherMeleeFromBeside() {
+        Grid open = new Grid();
+        open.finish();
+        int[][] offsets = {{2, 0}, {0, 2}, {2, 1}, {2, 2}, {1, 1}};
+        for (int[] offset : offsets) {
+            int px = 20 + offset[0];
+            int py = 20 + offset[1];
+            String at = offset[0] + "," + offset[1];
+            assertTrue("halberd from " + at, Los.playerCanAttack(open, px, py, 20, 20, 1, Style.MELEE, 2));
+            assertFalse("whip from " + at, Los.playerCanAttack(open, px, py, 20, 20, 1, Style.MELEE, 1));
+        }
+        assertTrue(Los.playerCanAttack(open, 21, 20, 20, 20, 1, Style.MELEE, 2));
+        assertTrue("from a large target's edge", Los.playerCanAttack(open, 24, 21, 20, 20, 3, Style.MELEE, 2));
+        assertFalse("three tiles", Los.playerCanAttack(open, 23, 20, 20, 20, 1, Style.MELEE, 2));
+        assertFalse("under it", Los.playerCanAttack(open, 21, 21, 20, 20, 3, Style.MELEE, 2));
+
+        Grid walled = new Grid();
+        Grid.set(walled.blockMove, 21, 20);
+        Grid.set(walled.blockLos, 21, 20);
+        walled.finish();
+        assertFalse("something in the way", Los.playerCanAttack(walled, 22, 20, 20, 20, 1, Style.MELEE, 2));
+    }
+
+    @Test
+    public void aHalberdAttackClickStopsTwoTilesOut() {
+        ScenarioFixture fx = new ScenarioFixture();
+        fx.player(16, 16);
+        fx.npc(0, "serpent_shaman", 20, 16);
+        fx.equip(0, Style.MELEE, 5, 2, 20);
+        fx.finish();
+        fx.tick(Command.attack(0) | Command.overhead(Command.OVERHEAD_MAGIC));
+        assertEquals("ran to the first tile in reach", Coords.pack(18, 16), fx.st.playerPos);
+        fx.ticks(1);
+        assertEquals("attacked on arrival, the hit a tick later", 105, fx.st.npcHp[0]);
+    }
+
+    /** Myopia takes a halberd's extra tile away (2 less, never below 1). */
+    @Test
+    public void myopiaLeavesAHalberdTheReachOfOtherMelee() {
+        ScenarioFixture fx = new ScenarioFixture();
+        fx.player(18, 16);
+        fx.npc(0, "serpent_shaman", 20, 16);
+        fx.equip(0, Style.MELEE, 5, 2, 20);
+        fx.mod(Mods.MYOPIA, 1);
+        fx.finish();
+        fx.tick(Command.attack(0) | Command.overhead(Command.OVERHEAD_MAGIC));
+        assertEquals("walked in beside it", Coords.pack(19, 16), fx.st.playerPos);
     }
 
     @Test

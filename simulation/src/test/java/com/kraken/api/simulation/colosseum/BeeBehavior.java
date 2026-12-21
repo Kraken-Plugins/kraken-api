@@ -57,7 +57,8 @@ public final class BeeBehavior extends NpcBehavior {
     public void onDeath(TickContext c, int i) {
         SimState st = c.state();
         st.accLane[Lanes.ACC_BEE_KILLS]++;
-        // Counted down on its own turn from this tick: back respawnTicks after the kill.
-        st.npcLane[Lanes.BEE_RESPAWN][i] = (byte) Math.min(127, ColosseumFrame.mods(st.frame).beeRespawnTicks + 1);
+        // Counted down on its own turns: back respawnTicks after the kill.
+        st.npcLane[Lanes.BEE_RESPAWN][i] = (byte) Math.min(127,
+                ColosseumFrame.mods(st.frame).beeRespawnTicks + (c.turnPassed() ? 0 : 1));
     }
 }

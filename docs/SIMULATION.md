@@ -19,7 +19,7 @@ lives in this repository's test tree (see [Tests and gates](#tests-and-gates)).
 
 | Package  | What it holds                                                                                                                                                                                |
 |----------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `geom`   | `Coords` (12 bit packed tiles in a 64x64 region local window), `Grid` (movement and sight bitboards, eroded footprint masks), `Los` (the OSRS sight ray, NPC and player reach), `Footprints` |
+| `geom`   | `Coords` (12 bit packed tiles in a 64x64 region local window), `Grid` (movement and sight bitboards, eroded footprint masks), `Los` (the OSRS sight ray, NPC and player reach, a halberd's 2 tiles included), `Footprints` |
 | `world`  | `SimState` (mutable, struct of arrays, pooled), `Frame` (immutable per snapshot identity), `Scratch` (per thread search memory), `PackFrame`                                                 |
 | `move`   | `MoveNaive` (the non route finding step that makes pillar stacking work), `MoveSmart` (route finding descent), `Routes` (short cached searches)                                              |
 | `hits`   | `Hits` (the packed in flight hit and the two damage channels), `Style`, `DamageModifiers`                                                                                                    |
@@ -39,7 +39,7 @@ steady state tick allocates nothing. The order, with the hook points:
 |---|---|
 | P0 | Per tick channels reset; in flight hits age; tile targeted hits due to pick their tile take the player's tile; `rules.onTickStart` |
 | P1 | The command applies: overhead, gear, food then potion then karambwan, a move click or an attack click, the spec arm |
-| P2 | Player hits land on NPCs (`rules.onNpcDamaged` for survivors, deaths handled with `onDeath` and `rules.onBodyDeleted`). Then each NPC: a dead one counts its corpse down (`onDeadTurn`); a living one runs `onTurnStart`, ticks its cooldown down, reads its spawn gates, then either takes its own `turn` or moves with the core and attacks (`attack`, by default the standard cadence attack). `rules.afterNpcTurns` when a hook set the tick's scratch |
+| P2 | Each NPC: a dead one counts its corpse down (`onDeadTurn`, `rules.onBodyDeleted` when the body goes); a living one runs `onTurnStart`, ticks its cooldown down, reads its spawn gates, then either takes its own `turn` or moves with the core and attacks (`attack`, by default the standard cadence attack). `rules.afterNpcTurns` when a hook set the tick's scratch. Then the player's hits land on NPCs (`rules.onNpcDamaged` for survivors, `onDeath` for kills): an NPC killed now has had this tick's turn, and an attack it launched still lands |
 | P3 | Hits land on the player (`rules.onTileHitLanded` for tile targeted ones), the player moves, ground contact (molten sand, then `rules.contact`), the player attacks |
 | P4 | Timers, prayer drain, spec regen, venom, the accumulators, the `TickObserver`, the worst case hp floor, the wave clear check, `rules.endOfTick` |
 
@@ -92,8 +92,9 @@ Each pack documents what it keeps where. A hook reads the tick through its `Tick
 the tick number, the player's start of tick tile, the current NPC's gates and sight, and the core's helpers
 (`standardAttack`, `launchStyled`, `hitDelay`, `healNpc`, `damagePlayer`, `missedFlickRisk`, the listener
 notifications). The context is reused every tick; never keep it. The player's tile is set when the NPC turns begin, so
-`onTickStart` and the hooks run while the player's hits land on NPCs read `SimState.playerPos` instead; the gates and
-sight belong to one NPC and mean something only in its own `turn` and `attack`.
+`onTickStart` reads `SimState.playerPos` instead; the gates and sight belong to one NPC and mean something only in its
+own `turn` and `attack`; `turnPassed` tells `onDeath` whether a countdown in `onDeadTurn` starts this tick or the
+next.
 
 ### World rules
 
@@ -147,8 +148,11 @@ value and threat weighted damage accumulators read the planner's weights from `M
 - `NpcIndexer`: stable game NPC index to slot mapping. For every slot `releaseUnseen` frees, clear it on each tracker
   too (`clearSlot`), or the next NPC in the slot inherits the old one's state.
 - `AnimationStamper` with `CooldownTracker`: attack animations buffered on the client thread and folded at the next
-  tick; defend animations never stamp; a pack `Hook` keeps its own animations (a charge) and marks prayer ignoring
-  launches.
+  tick; defend animations never stamp, and neither do the player's own blocks and bites (`PlayerAnimations`); an attack
+  on the tick an NPC dies does. Call `playerAt` with the player's tile after every fold: NPCs aim at where the player
+  ended the last tick. A pack `Hook` keeps its own animations (a charge), marks prayer ignoring launches and gives the
+  speed of the weapon the player attacked with, which its cooldown keeps through a swap. Report bites with
+  `CooldownTracker.delayPlayerAttack`.
 - `HpLedger`: hp from hitsplats, re anchored on the health bar.
 - `CorpseTracker`: dead NPCs still in the scene captured as blocking bodies.
 
@@ -160,8 +164,8 @@ the player), which is what a capture replay compares with the game's.
 `./gradlew :simulation:test` runs the module's tests:
 
 - `core/CoreContractTest`: the hook contract on a two type pack written in the test.
-- `colosseum/`: the Colosseum content pack, a parity copy of Auto Colosseum V2 3.0.0's Colosseum content carved onto
-  the core (V2 owns it), its tables under `src/test/resources/colosseum/`, and V2's simulation tests ported onto it:
+- `colosseum/`: the Colosseum content pack, a parity copy of Auto Colosseum V2's Colosseum content carved onto
+  the core (V2 owns it; keep the copy in step with it, last done against V2 3.5.2), its tables under `src/test/resources/colosseum/`, and V2's simulation tests ported onto it:
   combat, engine, modifiers, the colosim oracle parity tests, determinism and zero allocation. Nothing in this
   module checks the pack against recorded games; Auto Colosseum V2 does that for its own engine by replaying RSProx
   captures.

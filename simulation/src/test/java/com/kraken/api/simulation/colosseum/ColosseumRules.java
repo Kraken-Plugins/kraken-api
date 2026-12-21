@@ -106,8 +106,8 @@ public final class ColosseumRules extends PackRules {
 
     /**
      * Totemic: a wave holding NPC at half health or less spawns a totem on the tile SW of its SW tile (NE of its NE
-     * tile when that is blocked), first healing it 7 ticks later and every 6 after (capture section 11). Totem slots
-     * run after every live NPC, so the countdown starts one higher to land the first heal on spawn + 7.
+     * tile when that is blocked), first healing it 7 ticks later and every 6 after (capture section 11). The
+     * player's hits land after every turn of the tick, so the totem's countdown starts on its turn next tick.
      */
     @Override
     public void onNpcDamaged(TickContext c, int slot, int damage) {
@@ -141,7 +141,7 @@ public final class ColosseumRules extends PackRules {
             st.npcFlags[k] |= SimState.FLAG_ALIVE | SimState.FLAG_SPAWNED;
             st.npcSpawnTick[k] = (short) st.tick;
             st.npcLane[Lanes.TOTEM_BENEFICIARY][k] = (byte) slot;
-            st.npcLane[Lanes.TOTEM_HEAL][k] = (byte) (mods.totemFirstHeal + 1);
+            st.npcLane[Lanes.TOTEM_HEAL][k] = (byte) Math.max(1, mods.totemFirstHeal);
             st.setFootprint(k, 1);
             st.packLane[Lanes.ALIVE_TOTEMS]++;
             st.npcFlags[slot] |= Lanes.FLAG_TOTEM_SPAWNED;
@@ -159,8 +159,8 @@ public final class ColosseumRules extends PackRules {
     /**
      * Volatility blast as a wave holding NPC's body is deleted (capture: the gib and explosion come on the dying
      * NPC's deletion tick, centred on its centre tile): damages the player and (per data flag) other NPCs whose
-     * footprint sits within {@code size + radiusDelta} of the dying footprint; tier III leaves molten sand on the
-     * centre tile. Returns the slots the blast killed so the engine can chain explosions.
+     * footprint sits within the tier's reach of the dying footprint, 1 tile past it at tier I and 2 above (wiki: a
+     * 3x3 manticore blasts 5x5, then 7x7); tier III leaves molten sand on the centre tile. Returns the slots the blast killed so the engine can chain explosions.
      */
     @Override
     public int onBodyDeleted(TickContext c, int slot) {
@@ -171,7 +171,7 @@ public final class ColosseumRules extends PackRules {
         if (!def.waveClearing || mods.volatilityTier <= 0) {
             return 0;
         }
-        int radius = def.size + mods.volatilityRadiusDelta;
+        int radius = mods.volatilityRadiusDelta;
         int nx = Coords.x(st.npcPos[slot]);
         int ny = Coords.y(st.npcPos[slot]);
         int px = Coords.x(st.playerPos);
@@ -218,8 +218,9 @@ public final class ColosseumRules extends PackRules {
     /**
      * Reinforcements spawn on wave tick 66, all from one gate: the north gate when the player's y at the start of the
      * tick is 34 or more, else the south gate, each on its own x of 31 to 33 (capture section 1.2, 69/69 waves;
-     * region local tiles). A spawn that cannot be placed retries next tick. Reinforcements arriving exactly as the
-     * wave clears never spawn (they die automatically in the real game).
+     * region local tiles). The shaman that comes with another spawns in the centre instead when the player stands on
+     * or beside the other's footprint. A spawn that cannot be placed retries next tick. Reinforcements arriving
+     * exactly as the wave clears never spawn (they die automatically in the real game).
      */
     private void spawnReinforcements(TickContext c, SimState st) {
         Frame f = st.frame;
@@ -232,17 +233,23 @@ public final class ColosseumRules extends PackRules {
         boolean north = c.playerY() >= wd.northWhenPlayerYAtLeast;
         WaveData.Gate gate = north ? wd.northGate : wd.southGate;
         int order = 0;
+        boolean gateBlocked = false;
         for (int i = 0; i < SimState.MAX_NPCS; i++) {
             if (!cf.reinforcement(i)) {
                 continue;
             }
             int xIdx = order++;
+            if (xIdx == 0) {
+                gateBlocked = Footprints.distance(wd.reinforcementXs[0], gate.y, f.def(i).size, c.playerX(),
+                        c.playerY(), 1) <= 1;
+            }
             if (st.alive(i) || (st.npcFlags[i] & SimState.FLAG_SPAWNED) != 0) {
                 continue;
             }
             NpcDef def = f.def(i);
-            int x = wd.reinforcementXs[Math.min(xIdx, wd.reinforcementXs.length - 1)];
-            int anchor = gateAnchor(st, def.size, x, gate.y, north);
+            boolean centre = gateBlocked && xIdx > 0;
+            int x = centre ? wd.blockedGateSpawn.x : wd.reinforcementXs[Math.min(xIdx, wd.reinforcementXs.length - 1)];
+            int anchor = gateAnchor(st, def.size, x, centre ? wd.blockedGateSpawn.y : gate.y, north);
             if (anchor < 0) {
                 continue;
             }

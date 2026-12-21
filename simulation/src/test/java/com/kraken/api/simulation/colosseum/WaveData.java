@@ -15,6 +15,9 @@ public final class WaveData {
     /** Reinforcements come from the north gate when the player's y at the start of the reinforcement tick is at
      *  least this, else from the south gate. */
     public int northWhenPlayerYAtLeast = 34;
+    /** Where the shaman spawns instead when the player stands on or beside the footprint of the reinforcement it
+     *  comes with. */
+    public Gate blockedGateSpawn;
     /** Spawn tile x for successive reinforcements, distinct for each. */
     public int[] reinforcementXs = {31, 33, 32};
     /** The playable floor's bounding box: an unknown NPC inside it stops the plugin. */

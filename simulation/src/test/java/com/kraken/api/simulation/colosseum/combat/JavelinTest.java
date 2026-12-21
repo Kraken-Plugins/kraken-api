@@ -12,10 +12,11 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
- * Javelin colossus toss (RSProx capture analysis section 4): four autos, then a toss that
- * picks the tile the player stands on 3 ticks later and blasts it 3 ticks after that for
- * typeless damage — dodged by leaving that tile after it is picked — and leaves molten sand
- * per Reentry tier.
+ * Javelin colossus toss (RSProx capture analysis section 4, A5): four autos, then a toss that
+ * takes the tile the player ends the tick after it on (npcs.json tilePickTick 1) and blasts
+ * it 6 ticks after the toss for typeless damage — dodged by leaving that tile after it is
+ * picked — and leaves molten sand per Reentry tier. Here the toss is on tick 20, its tile is
+ * where the player ends tick 21, and it lands on tick 26.
  */
 public class JavelinTest {
     /** Protect from Missiles already up, so the autos are blocked with no switch risk. */
@@ -50,11 +51,23 @@ public class JavelinTest {
         fx.finish();
         fx.tick(Command.overhead(Command.OVERHEAD_MISSILES));
         fx.ticks(23);
-        // Tossed on tick 20, its tile picked on tick 23 from (16,16); step away before 26.
+        // Tossed on tick 20 onto (16,16), where the player ended tick 21; step away before 26.
         fx.tick(Command.move(Coords.pack(18, 16)));
         fx.ticks(5);
         assertEquals("dodged entirely", 99, fx.st.hpExpected);
         assertEquals(99, fx.st.hpWorstFloor);
+    }
+
+    /** The capture's wave 3 toss on tick 159: a step on 161 left the tile the shadow then marked. */
+    @Test
+    public void aStepTwoTicksAfterTheTossDodges() {
+        ScenarioFixture fx = prayedColossus();
+        fx.finish();
+        fx.tick(Command.overhead(Command.OVERHEAD_MISSILES));
+        fx.ticks(21);
+        fx.tick(Command.move(Coords.pack(17, 16)));
+        fx.ticks(4);
+        assertEquals("the toss keeps the tile left on tick 22", 99, fx.st.hpExpected);
     }
 
     @Test
@@ -63,10 +76,23 @@ public class JavelinTest {
         fx.finish();
         fx.tick(Command.overhead(Command.OVERHEAD_MISSILES));
         fx.ticks(20);
-        // Moving on tick 21 puts the player on (18,16) before the pick on tick 23.
+        // Moving on tick 21 puts the player on (18,16), the tile it ends the pick tick on.
         fx.tick(Command.move(Coords.pack(18, 16)));
         fx.ticks(5);
-        assertEquals("the toss lands where the player stood on tick 23", 99 - 20, fx.st.hpExpected);
+        assertEquals("the toss lands where the player ended tick 21", 99 - 20, fx.st.hpExpected);
+    }
+
+    /** The capture's tosses on wave 2 tick 130 and wave 3 tick 315: a run on the toss tick
+     *  itself put the shadow on the tile run to. */
+    @Test
+    public void aRunOnTheTossTickIsFollowed() {
+        ScenarioFixture fx = prayedColossus();
+        fx.finish();
+        fx.tick(Command.overhead(Command.OVERHEAD_MISSILES));
+        fx.ticks(19);
+        fx.tick(Command.move(Coords.pack(18, 16)));
+        fx.ticks(6);
+        assertEquals("the toss lands on the tile run to", 99 - 20, fx.st.hpExpected);
     }
 
     @Test

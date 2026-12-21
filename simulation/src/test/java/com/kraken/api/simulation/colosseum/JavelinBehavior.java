@@ -8,9 +8,9 @@ import com.kraken.api.simulation.tick.TickContext;
 import com.kraken.api.simulation.world.SimState;
 
 /**
- * Javelin colossus: four autos, then a toss (capture: 404/404). The toss picks the tile the player stands on 3 ticks
- * after it (shown by map animations 1446 and 2674, 2677 under Reentry) and blasts it 3 ticks after that, ignoring
- * prayer; it is dodged by not being there. Reentry sand appears at the impact tile when it lands
+ * Javelin colossus: four autos, then a toss (capture: 404/404). The toss takes the tile the player ends the pick tick
+ * on (npcs.json tilePickTick, counted from the toss), shows it with map animations 1446 and 2674 (2677 under Reentry)
+ * 3 ticks after the toss and blasts it 3 ticks after that, ignoring prayer; it is dodged by not being there. Reentry sand appears at the impact tile when it lands
  * ({@link ColosseumRules}).
  */
 public final class JavelinBehavior extends NpcBehavior {
@@ -35,7 +35,7 @@ public final class JavelinBehavior extends NpcBehavior {
             count[i] = 0;
             int expected = cfg.skyMaxHit * cfg.skyExpectedFactor1000 / 1000;
             Hits.push(st, Hits.tilePending(Hits.encode(cfg.landDelayTicks, Style.TYPELESS, expected, cfg.skyMaxHit,
-                    i, 0, 1), cfg.shadowToLandTicks));
+                    i, 0, 1), cfg.landDelayTicks - cfg.tilePickTick - 1));
             c.notifyTileAttack(i, st.playerPos & 0xfff, cfg.landDelayTicks);
         } else {
             count[i] = (byte) (since + 1);

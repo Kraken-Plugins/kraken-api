@@ -20,9 +20,11 @@ import java.util.Set;
 /**
  * Generic attack animation stamping: animation changes are buffered as raw facts (tiles, distance, prayer at
  * launch) on the client thread and folded into a {@link CooldownTracker} at the start of the next tick, after the
- * tick's death events are complete, so a death animation never stamps an attack. Defend animations (npcs.json
- * {@code defendAnims}) never stamp; an animation the type does not classify counts as an attack (logged once). The
- * pack decides through a {@link Hook} which of its own animations stamp the cadence and which ignore prayer, and
+ * tick's death events are complete. An NPC whose health bar emptied this tick had its turn first, so a listed attack
+ * of its still stamps; one that was dead before is playing its death. Defend animations (npcs.json
+ * {@code defendAnims}) never stamp; an animation the type does not classify counts as an attack (logged once). NPCs
+ * aim at the tile the player ended the last tick on, so tell the stamper that tile every tick ({@link #playerAt}).
+ * The player's own blocks and bites are no attacks ({@link PlayerAnimations}). The pack decides through a {@link Hook} which of its own animations stamp the cadence and which ignore prayer, and
  * hears every classified launch (for its own trackers).
  */
 @Slf4j
@@ -66,6 +68,16 @@ public final class AnimationStamper {
         }
 
         /**
+         * The speed of the weapon the player attacked with, which its next attack waits for whatever it wears then.
+         * @param animId the animation
+         * @param tick the client tick
+         * @return the attack speed in ticks, or 0 when not known (the default)
+         */
+        default int playerAttackSpeed(int animId, int tick) {
+            return 0;
+        }
+
+        /**
          * The player's attack animation was folded.
          * @param animId the animation
          * @param tick the client tick
@@ -82,11 +94,15 @@ public final class AnimationStamper {
         int chebyshevDistance;
         int playerTile;
         boolean blocked;
+        /** The NPC's health bar was empty when the animation came. */
+        boolean dead;
     }
 
     private final MechanicsData data;
     private final List<Fact> facts = new ArrayList<>();
     private final Set<Integer> loggedUnclassified = new HashSet<>();
+    /** The packed tile the player ended the last tick on, -1 while never told. */
+    private int aimedTile = -1;
 
     /**
      * A stamper over a pack's tables.
@@ -98,8 +114,8 @@ public final class AnimationStamper {
 
     /**
      * Buffers an {@code AnimationChanged} actor's animation: the local player's attack animation (while it is
-     * interacting), or a known NPC's animation with its server tile, the player's, their distance and whether the
-     * overhead active now blocks the type's style. Call on the client thread.
+     * interacting), or a known NPC's animation with its server tile, the player's, the distance it fires over and
+     * whether the overhead active now blocks the type's style. Call on the client thread.
      * @param client the client
      * @param actor the actor whose animation changed
      * @param anchor the anchored window
@@ -107,7 +123,7 @@ public final class AnimationStamper {
     public void observe(Client client, Actor actor, RegionAnchor anchor) {
         Player local = client.getLocalPlayer();
         if (actor == local) {
-            if (local != null && local.getAnimation() != -1 && local.getInteracting() != null) {
+            if (local != null && PlayerAnimations.isAttack(local.getAnimation()) && local.getInteracting() != null) {
                 playerAnimation(local.getAnimation());
             }
             return;
@@ -117,7 +133,7 @@ public final class AnimationStamper {
         }
         NPC npc = (NPC) actor;
         int typeIdx = data.typeIndexForNpcId(npc.getId());
-        if (typeIdx < 0 || npc.getAnimation() == -1 || npc.isDead() || local == null || !anchor.anchored()) {
+        if (typeIdx < 0 || npc.getAnimation() == -1 || local == null || !anchor.anchored()) {
             return;
         }
         int npcTile = anchor.local(LiveTiles.serverTile(client, npc), 0);
@@ -127,7 +143,31 @@ public final class AnimationStamper {
         }
         NpcDef def = data.npcs[typeIdx];
         boolean blocked = def.styleCode >= 0 && overheadBlocks(client, def.styleCode);
-        npcAnimation(npc.getIndex(), npc.getId(), npc.getAnimation(), npcTile, playerTile, blocked);
+        npcAnimation(npc.getIndex(), npc.getId(), npc.getAnimation(), npcTile, playerTile, blocked, npc.isDead());
+    }
+
+    /**
+     * Tells the stamper the tile the player ended a tick on. NPCs take their turns before the player moves, so what
+     * they fire on the next tick is aimed at this tile and flies the distance to it. Call it once a tick after
+     * {@link #fold}; with a tick missed, or without it at all, a hit fired as the player steps can be timed a tick
+     * off.
+     * @param playerTile the player's packed tile, or -1 to forget it
+     */
+    public void playerAt(int playerTile) {
+        aimedTile = playerTile;
+    }
+
+    /**
+     * Buffers a living NPC's animation fact.
+     * @param npcIndex the game's NPC index
+     * @param npcId the live NPC id
+     * @param animId the animation
+     * @param npcTile the NPC's packed SW tile
+     * @param playerTile the player's packed tile
+     * @param blocked whether the overhead active now blocks the type's style
+     */
+    public void npcAnimation(int npcIndex, int npcId, int animId, int npcTile, int playerTile, boolean blocked) {
+        npcAnimation(npcIndex, npcId, animId, npcTile, playerTile, blocked, false);
     }
 
     /**
@@ -138,8 +178,11 @@ public final class AnimationStamper {
      * @param npcTile the NPC's packed SW tile
      * @param playerTile the player's packed tile
      * @param blocked whether the overhead active now blocks the type's style
+     * @param dead whether the NPC's health bar is empty
      */
-    public void npcAnimation(int npcIndex, int npcId, int animId, int npcTile, int playerTile, boolean blocked) {
+    public void npcAnimation(int npcIndex, int npcId, int animId, int npcTile, int playerTile, boolean blocked,
+                             boolean dead) {
+        int aimed = aimedTile >= 0 ? aimedTile : playerTile;
         int typeIdx = data.typeIndexForNpcId(npcId);
         int size = typeIdx >= 0 ? data.npcs[typeIdx].size : 1;
         Fact fact = new Fact();
@@ -148,8 +191,9 @@ public final class AnimationStamper {
         fact.animId = animId;
         fact.playerTile = playerTile;
         fact.chebyshevDistance = Footprints.toTile(Coords.x(npcTile), Coords.y(npcTile), size,
-                Coords.x(playerTile), Coords.y(playerTile));
+                Coords.x(aimed), Coords.y(aimed));
         fact.blocked = blocked;
+        fact.dead = dead;
         facts.add(fact);
     }
 
@@ -165,8 +209,9 @@ public final class AnimationStamper {
     }
 
     /**
-     * Folds the buffered facts into the cooldown tracker and the pack's hook, then clears them. Facts of NPCs that
-     * died this tick, of NPCs without a slot, and defend animations are dropped.
+     * Folds the buffered facts into the cooldown tracker and the pack's hook, then clears them. Dropped are the facts
+     * of NPCs without a slot, defend animations, everything an NPC dead before this tick plays, and all but the
+     * listed attacks of one that died this tick.
      * @param tick the client tick
      * @param diedThisTick game NPC indexes that died this tick
      * @param indexer the slot mapping
@@ -177,11 +222,12 @@ public final class AnimationStamper {
         int lag = data.flags.attackAnimationLagTicks;
         for (Fact fact : facts) {
             if (fact.player) {
-                cooldowns.stampPlayerAttack(tick);
+                cooldowns.stampPlayerAttack(tick, hook.playerAttackSpeed(fact.animId, tick));
                 hook.onPlayerAttack(fact.animId, tick);
                 continue;
             }
-            if (diedThisTick.contains(fact.npcIndex)) {
+            boolean diedNow = diedThisTick.contains(fact.npcIndex);
+            if (fact.dead && !diedNow) {
                 continue;
             }
             int slot = indexer.slotOf(fact.npcIndex);
@@ -190,7 +236,7 @@ public final class AnimationStamper {
                 continue;
             }
             NpcDef def = data.npcs[typeIdx];
-            if (def.isDefendAnim(fact.animId)) {
+            if (def.isDefendAnim(fact.animId) || (diedNow && !def.isAttackAnim(fact.animId))) {
                 continue;
             }
             if (!def.isAttackAnim(fact.animId) && loggedUnclassified.add(fact.animId)) {
