@@ -73,6 +73,7 @@ public final class ModifierData {
     }
 
     public static final class Volatility {
+        /** Tiles the blast reaches past the dying footprint, per tier. */
         public int[] radiusBeyondSize;
         public int blastMaxHit;
         public boolean tier3LeavesSand;

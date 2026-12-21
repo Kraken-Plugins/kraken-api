@@ -23,9 +23,10 @@ public final class ColosseumNpc {
     public static final class Javelin {
         public int specialEvery = 5;
         public int landDelayTicks = 6;
-        /** Ticks from the tile pick (map animations 1446 and 2674/2677 on the player's tile) to the blast: the toss
-         *  picks its tile landDelayTicks - shadowToLandTicks after the animation. */
+        /** Ticks from the shadow (map animations 1446 and 2674/2677 on the picked tile) to the blast. */
         public int shadowToLandTicks = 3;
+        /** The toss takes the tile the player ends this tick on, counted from the toss tick. */
+        public int tilePickTick = 1;
         public int skyMaxHit = 40;
         /** Share of the toss's max taken as its expected damage, x1000. */
         public int skyExpectedFactor1000 = 500;

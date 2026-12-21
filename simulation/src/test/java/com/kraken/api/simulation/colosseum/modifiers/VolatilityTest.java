@@ -4,6 +4,7 @@ import com.kraken.api.simulation.colosseum.ScenarioFixture;
 import com.kraken.api.simulation.colosseum.Mods;
 import com.kraken.api.simulation.hits.Style;
 import com.kraken.api.simulation.player.Command;
+import com.kraken.api.simulation.world.SimState;
 import com.kraken.api.simulation.geom.Grid;
 import org.junit.Test;
 
@@ -13,15 +14,15 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * Volatility blasts as a body is deleted (the kill + 4 for a shaman; RSProx capture
- * analysis section 11): radius size + 1 (tier I) around the dying footprint, typeless damage
- * to a player inside it, chained NPC-to-NPC explosions, and tier III molten sand on the
+ * analysis section 11): 1 tile past the dying footprint at tier I and 2 above (wiki: a 3x3
+ * manticore blasts 5x5, then 7x7), typeless damage to a player inside it, chained NPC-to-NPC explosions, and tier III molten sand on the
  * corpse's centre.
  */
 public class VolatilityTest {
     @Test
     public void playerInBlastRadiusTakesTypelessDamage() {
         ScenarioFixture fx = new ScenarioFixture();
-        fx.player(12, 16);
+        fx.player(11, 16);
         fx.npc(0, "serpent_shaman", 10, 16);
         fx.st.npcHp[0] = 10;
         fx.mod(Mods.VOLATILITY, 1);
@@ -38,9 +39,32 @@ public class VolatilityTest {
     }
 
     @Test
+    public void theBlastReachesOneTilePastTheBodyThenTwoWhateverItsSize() {
+        String[] keys = {"warband_archer", "jaguar_warrior", "manticore"};
+        int[] reach = {1, 2, 2};
+        for (String key : keys) {
+            for (int tier = 1; tier <= 3; tier++) {
+                for (int gap = 1; gap <= 6; gap++) {
+                    ScenarioFixture fx = new ScenarioFixture();
+                    fx.npc(0, key, 10, 16);
+                    fx.player(10 + fx.frame.def(0).size - 1 + gap, 16);
+                    fx.mod(Mods.VOLATILITY, tier);
+                    fx.finish();
+                    fx.st.npcFlags[0] &= ~SimState.FLAG_ALIVE;
+                    fx.st.npcHp[0] = 0;
+                    fx.st.npcCorpse[0] = 1;
+                    fx.tick(Command.NONE);
+                    assertEquals(key + " tier " + tier + " at " + gap + " tiles",
+                            gap <= reach[tier - 1], fx.st.hpExpected < 99);
+                }
+            }
+        }
+    }
+
+    @Test
     public void playerOutsideBlastRadiusIsSafe() {
         ScenarioFixture fx = new ScenarioFixture();
-        fx.player(16, 16);
+        fx.player(12, 16);
         fx.npc(0, "serpent_shaman", 10, 16);
         fx.st.npcHp[0] = 10;
         fx.mod(Mods.VOLATILITY, 1);
@@ -49,7 +73,7 @@ public class VolatilityTest {
         fx.tick(Command.attack(0) | Command.overhead(Command.OVERHEAD_MAGIC));
         fx.ticks(8);
         assertFalse(fx.st.alive(0));
-        assertEquals("distance 6 is outside radius 2", 99, fx.st.hpExpected);
+        assertEquals("2 tiles is outside a tier I blast", 99, fx.st.hpExpected);
     }
 
     @Test
@@ -57,7 +81,7 @@ public class VolatilityTest {
         ScenarioFixture fx = new ScenarioFixture();
         fx.player(20, 16);
         fx.npc(0, "serpent_shaman", 10, 16);
-        fx.npc(1, "serpent_shaman", 12, 16);
+        fx.npc(1, "serpent_shaman", 11, 16);
         fx.st.npcHp[0] = 10;
         fx.st.npcHp[1] = 12;
         fx.mod(Mods.VOLATILITY, 1);

@@ -14,12 +14,14 @@ import net.runelite.api.Player;
 import net.runelite.api.Prayer;
 import net.runelite.api.WorldView;
 import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.gameval.AnimationID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -153,10 +155,73 @@ class LiveCaptureTest {
         assertEquals(Integer.MIN_VALUE, cooldowns.lastLaunch(1), "a defend animation never stamps");
         assertEquals(3, cooldowns.playerCooldownAt(4, 100));
 
-        stamper.npcAnimation(11, 900, 4001, npcTile, playerTile, true);
-        stamper.fold(110, Collections.singleton(11), indexer, cooldowns, new AnimationStamper.Hook() {
+        stamper.npcAnimation(11, 900, 4001, npcTile, playerTile, true, true);
+        stamper.fold(110, Collections.emptySet(), indexer, cooldowns, new AnimationStamper.Hook() {
         });
-        assertEquals(99, cooldowns.lastLaunch(0), "an NPC that died this tick does not stamp");
+        assertEquals(99, cooldowns.lastLaunch(0), "an NPC dead before this tick does not stamp");
+    }
+
+    @Test
+    void anAttackOnTheTickAnNpcDiesStillStampsAndItsDeathDoesNot() {
+        AnimationStamper stamper = new AnimationStamper(tables());
+        NpcIndexer indexer = new NpcIndexer();
+        CooldownTracker cooldowns = new CooldownTracker();
+        indexer.slotForOrAssign(11);
+        indexer.slotForOrAssign(12);
+        stamper.npcAnimation(11, 900, 4000, 0, 3, false, true);
+        stamper.npcAnimation(12, 900, 4999, 0, 3, false, true);
+        stamper.fold(50, Set.of(11, 12), indexer, cooldowns, new AnimationStamper.Hook() {
+        });
+        assertEquals(49, cooldowns.lastLaunch(0), "its health bar emptied after its turn");
+        assertEquals(Integer.MIN_VALUE, cooldowns.lastLaunch(1), "an unlisted animation is taken for its death");
+    }
+
+    @Test
+    void aHitFiredAsThePlayerStepsFliesToTheTileItLeft() {
+        AnimationStamper stamper = new AnimationStamper(tables());
+        NpcIndexer indexer = new NpcIndexer();
+        CooldownTracker cooldowns = new CooldownTracker();
+        indexer.slotForOrAssign(11);
+        // Size 2 on (10, 10): distance 1 to the tile the player left, 3 to the one it ran to.
+        stamper.playerAt(12 | 10 << 6);
+        int[] tile = new int[1];
+        stamper.npcAnimation(11, 900, 4000, 10 | 10 << 6, 14 | 10 << 6, false);
+        stamper.fold(100, Collections.emptySet(), indexer, cooldowns, new AnimationStamper.Hook() {
+            @Override
+            public void onLaunch(int npcIndex, int slot, NpcDef def, int animId, int playerTile, int tick) {
+                tile[0] = playerTile;
+            }
+        });
+        // (30 + 30 x 1) / 30 = 2 ticks from the launch on 99.
+        assertEquals(1, cooldowns.inFlightRemaining(0, 100));
+        assertEquals(14 | 10 << 6, tile[0], "the hook hears where the player is now");
+        stamper.playerAt(-1);
+        stamper.npcAnimation(11, 900, 4000, 10 | 10 << 6, 14 | 10 << 6, false);
+        stamper.fold(110, Collections.emptySet(), indexer, cooldowns, new AnimationStamper.Hook() {
+        });
+        assertEquals(3, cooldowns.inFlightRemaining(0, 110), "without it, the distance to where the player is");
+    }
+
+    @Test
+    void onlyThePlayersAttacksStampAndWithTheirWeaponsSpeed() {
+        AnimationStamper stamper = new AnimationStamper(tables());
+        CooldownTracker cooldowns = new CooldownTracker();
+        Player local = mock(Player.class);
+        when(client.getLocalPlayer()).thenReturn(local);
+        when(local.getInteracting()).thenReturn(mock(NPC.class));
+        AnimationStamper.Hook halberd = new AnimationStamper.Hook() {
+            @Override
+            public int playerAttackSpeed(int animId, int tick) {
+                return 5;
+            }
+        };
+        when(local.getAnimation()).thenReturn(AnimationID.HUMAN_SCYTHE_SWEEP);
+        stamper.observe(client, local, anchor);
+        stamper.fold(100, Collections.emptySet(), new NpcIndexer(), cooldowns, halberd);
+        when(local.getAnimation()).thenReturn(AnimationID.HUMAN_SPEAR_BLOCK);
+        stamper.observe(client, local, anchor);
+        stamper.fold(102, Collections.emptySet(), new NpcIndexer(), cooldowns, halberd);
+        assertEquals(2, cooldowns.playerCooldownAt(3, 102), "the block changed nothing: ready on 105");
     }
 
     @Test
@@ -217,6 +282,6 @@ class LiveCaptureTest {
         stamper.observe(client, npc, anchor);
         stamper.fold(101, Collections.emptySet(), indexer, cooldowns, new AnimationStamper.Hook() {
         });
-        assertEquals(99, cooldowns.lastLaunch(0), "a dead NPC's animation is never buffered");
+        assertEquals(99, cooldowns.lastLaunch(0), "an NPC dead since an earlier tick stamps nothing");
     }
 }

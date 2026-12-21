@@ -96,7 +96,7 @@
       "attackAnims": [10892, 10893],
       "defendAnims": [],
       "colosseum": {
-        "javelin": {"specialEvery": 5, "landDelayTicks": 6, "shadowToLandTicks": 3, "skyMaxHit": 40, "skyExpectedFactor1000": 500}
+        "javelin": {"specialEvery": 5, "landDelayTicks": 6, "shadowToLandTicks": 3, "tilePickTick": 1, "skyMaxHit": 40, "skyExpectedFactor1000": 500}
       },
       "src": {
         "attackAnims": "capture: auto 10892, toss 10893",
@@ -108,7 +108,8 @@
         "hp": "capture",
         "javelin.specialEvery": "capture (four autos, then a toss: 404/404)",
         "javelin.landDelayTicks": "capture (blast at T+6, 438 tosses)",
-        "javelin.shadowToLandTicks": "capture: at T+3 map anims 1446 (shadow) and 2674 (2677 under Reentry) on the player's tile at T+3, the blast at T+6 on that tile",
+        "javelin.shadowToLandTicks": "capture: at T+3 map anims 1446 (shadow) and 2674 (2677 under Reentry) on the picked tile, the blast at T+6 on that tile",
+        "javelin.tilePickTick": "RSProx capture of waves 1 to 4 (Auto Colosseum V2, A5): the toss takes the tile the player ends T + tilePickTick on; 0 fits the ten tosses too, 1 is the safer one",
         "javelin.skyMaxHit": "wiki (typeless, ignores prayer)",
         "hitDelayTicks": "capture: auto endtime 90 at every distance (2,647/2,647), splat 3 ticks on",
         "corpseTicks": "capture section 5b"
@@ -132,6 +133,8 @@
       "projectileMin": 0,
       "projectileOffset": 0,
       "corpseTicks": 5,
+      "attackAnims": [10903],
+      "defendAnims": [],
       "src": {
         "ids": "community NpcID",
         "size": "colosim",
@@ -139,6 +142,7 @@
         "attackSpeed": "capture (cadence 5)",
         "maxHit": "wiki",
         "hp": "capture",
+        "attackAnims": "capture section 5: the clap 10903",
         "hitDelay": "capture section 6: endtime 76 + 8d, splat on T + endtime / 30 rounded down",
         "corpseTicks": "capture section 5b (4 after the death seq for the shockwave, 99/99)"
       }
@@ -192,6 +196,8 @@
       "hitDelayTicks": 1,
       "prayerCheck": "launchAndLand",
       "corpseTicks": 5,
+      "attackAnims": [10843],
+      "defendAnims": [10841],
       "colosseum": {
         "minotaur": {"healRange": 7, "healBelowPct": 75, "healHoldTicks": 10}
       },
@@ -202,8 +208,10 @@
         "attackSpeed": "capture (cadence 5)",
         "maxHit": "wiki",
         "hp": "capture",
+        "attackAnims": "capture section 5b: melee 10843 (the heal is 10844)",
+        "defendAnims": "gameval NPC_MINOTAUR_BOSS_DEFEND 10841 (VERIFY-INGAME: not recorded)",
         "minotaur.healRange": "colosim MINOTAUR_HEAL_RANGE",
-        "minotaur.healBelowPct": "prior (VERIFY-INGAME: the capture says a wounded monster in sight)",
+        "minotaur.healBelowPct": "wiki, quoting Mod Arcane (below 75% hitpoints, 7 tiles or less between centres, in sight, never a minotaur)",
         "minotaur.heal": "capture section 5b: the heal fills the target's bar",
         "minotaur.healHoldTicks": "capture section 5b: heal to heal 10 (12/12), heal to melee >= 10, melee to heal the usual 5",
         "hitDelayTicks": "capture (splat +1)",

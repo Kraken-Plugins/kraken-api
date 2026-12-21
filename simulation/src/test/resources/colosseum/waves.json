@@ -16,6 +16,8 @@
   "quartetExtra": "warband_berserker",
   "northGate": {"x": 32, "y": 48},
   "southGate": {"x": 32, "y": 20},
+  "blockedGateSpawn": {"x": 32, "y": 32},
+  "_blockedGateSpawnSrc": "wiki (Serpent shaman, Minotaur: standing next to the jaguar's or minotaur's spawn sends the shaman to the centre) and capture section 1.2 (twice, the player at 1824,3121 and 1824,3122 in the north gate: the shaman at 1824,3104)",
   "reinforcementTick": 67,
   "_reinforcementTickSrc": "capture: reinforcements are added on wave tick 66 exactly; the pack spawns them in the housekeeping of the tick before this value (t + 1 >= 67), stamping spawn tick 66 (V2 pipeline.json)",
   "northWhenPlayerYAtLeast": 34,

@@ -8,14 +8,14 @@ import lombok.NoArgsConstructor;
 public final class Footprints {
 
     /**
-     * Chebyshev gap between two SW anchored footprints; 0 when they touch or overlap.
+     * Chebyshev distance between two SW anchored footprints: 0 when they overlap, 1 when they touch.
      * @param ax the first footprint's anchor x
      * @param ay the first footprint's anchor y
      * @param asize the first footprint's size
      * @param bx the second footprint's anchor x
      * @param by the second footprint's anchor y
      * @param bsize the second footprint's size
-     * @return the gap in tiles
+     * @return the distance in tiles
      */
     public static int distance(int ax, int ay, int asize, int bx, int by, int bsize) {
         int dx = Math.max(0, Math.max(ax - (bx + bsize - 1), bx - (ax + asize - 1)));

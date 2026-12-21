@@ -7,6 +7,7 @@ import com.kraken.api.simulation.data.PlayerData;
 import com.kraken.api.simulation.world.Frame;
 import com.kraken.api.simulation.world.SimState;
 import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.gameval.AnimationID;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -95,6 +96,55 @@ class LiveTrackersTest {
         assertEquals(3, tracker.playerCooldownAt(4, 200));
         assertEquals(0, tracker.playerCooldownAt(4, 203));
         assertEquals(-1, tracker.playerCooldownAt(4, 205));
+    }
+
+    @Test
+    void theNextAttackWaitsForTheWeaponThatAttackedWhateverIsWornSince() {
+        CooldownTracker tracker = new CooldownTracker();
+        tracker.stampPlayerAttack(100, 5);
+        assertEquals(3, tracker.playerCooldownAt(3, 101), "a halberd's 5 ticks, with a 3 tick staff worn by now");
+        assertEquals(0, tracker.playerCooldownAt(3, 104), "ready on 105");
+        tracker.stampPlayerAttack(105);
+        assertEquals(1, tracker.playerCooldownAt(3, 106), "a stamp without a speed takes the reader's");
+        tracker.reset();
+        assertEquals(0, tracker.playerCooldownAt(5, 107));
+    }
+
+    @Test
+    void eatingAddsToTheWaitForTheNextAttack() {
+        CooldownTracker tracker = new CooldownTracker();
+        tracker.stampPlayerAttack(100, 5);
+        tracker.delayPlayerAttack(101, 3);
+        assertEquals(6, tracker.playerCooldownAt(5, 101), "ready on 108, not 105");
+        tracker.delayPlayerAttack(101, 2);
+        assertEquals(8, tracker.playerCooldownAt(5, 101), "a karambwan on top");
+        tracker.stampPlayerAttack(110, 5);
+        assertEquals(4, tracker.playerCooldownAt(5, 110), "the next attack starts its own wait");
+        tracker.delayPlayerAttack(120, 3);
+        assertEquals(2, tracker.playerCooldownAt(5, 120), "with nothing running the bite's own delay");
+        tracker.delayPlayerAttack(130, 3);
+        assertEquals(2, tracker.playerCooldownAt(5, 130), "a later bite once that has run out starts over");
+        tracker.stampPlayerAttack(140);
+        tracker.delayPlayerAttack(141, 3);
+        assertEquals(6, tracker.playerCooldownAt(5, 141), "with the speed given only when read, ready on 148 too");
+        tracker.reset();
+        tracker.delayPlayerAttack(200, 3);
+        assertEquals(2, tracker.playerCooldownAt(5, 200), "and before any attack was seen");
+    }
+
+    @Test
+    void blocksAndBitesAreNoAttacks() {
+        int[] between = {AnimationID.HUMAN_SPEAR_BLOCK, AnimationID.HUMAN_SHIELD_DEFENCE, AnimationID.HUMAN_UNARMEDBLOCK,
+                AnimationID.HUMAN_STAFFORB_BLOCK, AnimationID.SLAYER_ABYSSAL_WHIP_DEFEND, AnimationID.HUMAN_EAT,
+                AnimationID.HUMAN_DEATH, -1};
+        for (int animId : between) {
+            assertFalse(PlayerAnimations.isAttack(animId), "animation " + animId);
+        }
+        int[] attacks = {AnimationID.HUMAN_SCYTHE_SWEEP, AnimationID.HUMAN_BOW, AnimationID.HUMAN_EYE_OF_AYAK_NORMAL,
+                AnimationID.HUMAN_CASTING_TELE_BLOCK, 99_999};
+        for (int animId : attacks) {
+            assertTrue(PlayerAnimations.isAttack(animId), "animation " + animId);
+        }
     }
 
     @Test

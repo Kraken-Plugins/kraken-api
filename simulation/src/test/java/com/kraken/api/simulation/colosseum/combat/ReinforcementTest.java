@@ -37,6 +37,25 @@ public class ReinforcementTest {
         assertEquals("full hp on arrival", 125, fx.st.npcHp[1]);
     }
 
+    /** Standing in the gate keeps the shaman out of it: it comes in at the arena's centre (capture section 1.2, twice). */
+    @Test
+    public void theShamanSpawnsInTheCentreWhenThePlayerStandsInTheGate() {
+        int[][] beside = {{32, 49}, {32, 50}, {30, 47}};
+        for (int[] at : beside) {
+            ScenarioFixture fx = ScenarioFixture.live();
+            fx.player(at[0], at[1]);
+            fx.npc(0, "serpent_shaman", 33, 30);
+            fx.reinforcementSlot(1, "jaguar_warrior");
+            fx.reinforcementSlot(2, "serpent_shaman_reinforcement");
+            fx.finish();
+            fx.tick(Command.overhead(Command.OVERHEAD_MAGIC));
+            fx.ticks(66);
+            assertTrue(fx.st.alive(2));
+            assertEquals("player on " + at[0] + "," + at[1], Coords.pack(32, 32), fx.st.npcPos[2]);
+            assertTrue("the jaguar still comes through the gate", Coords.y(fx.st.npcPos[1]) >= 40);
+        }
+    }
+
     @Test
     public void theGateFollowsThePlayersRowAtThirtyFour() {
         ScenarioFixture north = ScenarioFixture.live();

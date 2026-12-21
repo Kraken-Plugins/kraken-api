@@ -34,15 +34,16 @@ import com.kraken.api.simulation.world.SimState;
  * P1  client input: the command dispatched last real tick applies now: overhead prayer, gear set, consumables
  *     (food, then potion, then karambwan; heals apply now, which is what makes tick eating work), then movement
  *     click XOR attack click (a new click replaces the current interaction), then the spec arm.
- * P2  NPC turns. The player's in flight hits land on NPCs ({@code rules.onNpcDamaged} for survivors); an NPC
- *     killed now never gets its turn and its body blocks until deleted, which happens on its own turn (so in index
- *     order) the type's corpse ticks later ({@code rules.onBodyDeleted}). Then each NPC in NPC index order: a dead
- *     one counts its corpse down ({@code onDeadTurn}); a living one runs {@code onTurnStart}, ticks its cooldown
+ * P2  NPC turns. Each NPC in NPC index order: a dead one counts its corpse down ({@code onDeadTurn}), and its body
+ *     blocks until deleted, which happens on its own turn the type's corpse ticks after the kill
+ *     ({@code rules.onBodyDeleted}); a living one runs {@code onTurnStart}, ticks its cooldown
  *     down, reads its spawn gates (first step, sight hold, first attack), then either takes its own turn
  *     ({@code turn}) or moves with the core (an escape step while the player stands under it, else hold when in
  *     reach and sight, else naive or smart steps up to its move speed) and attacks ({@code attack}, by default the
  *     standard cadence attack). Prayer is read at launch; fully blocked launches never enter the ring. Then
- *     {@code rules.afterNpcTurns} when a hook set the tick's scratch.
+ *     {@code rules.afterNpcTurns} when a hook set the tick's scratch. Then the player's in flight hits land on NPCs
+ *     ({@code rules.onNpcDamaged} for survivors): an NPC whose health bar empties now has already taken this tick's
+ *     turn, and an attack it launched still lands; it is dead from the next tick.
  * P3  player turn: hits landing now apply (after P1 heals; tile targeted hits check their tile, so moving off
  *     dodges, after {@code rules.onTileHitLanded}), movement (1 walking or 2 running, along the clicked path or
  *     toward an attack target out of reach), ground hazard contact for the ending tile (molten sand, then
@@ -112,11 +113,6 @@ public final class Engine {
         }
 
         applyCommand(st, command);
-
-        int deaths = landOnNpcs(st, c, rules);
-        if (deaths != 0) {
-            processDeaths(st, c, rules, deaths, -1);
-        }
 
         // NPCs act before the player, so they see the player's start of tick position.
         int px = Coords.x(st.playerPos);
@@ -212,6 +208,10 @@ public final class Engine {
         }
         if (c.tickScratch != 0) {
             rules.afterNpcTurns(c);
+        }
+        int deaths = landOnNpcs(st, c, rules);
+        if (deaths != 0) {
+            processDeaths(st, c, rules, deaths, f.npcOrderCount - 1);
         }
 
         landOnPlayer(st, c, rules);
@@ -316,8 +316,8 @@ public final class Engine {
 
     /**
      * Kills every slot in the mask, chaining deaths a body deletion causes. {@code turn} is the position in the
-     * turn order being processed (-1 before the NPC loop): a body's deletion countdown ticks on its own turn, so a
-     * slot whose turn already passed this tick starts one lower.
+     * turn order being processed (the last one once every NPC has had its turn): a body's deletion countdown ticks on
+     * its own turn, so a slot whose turn already passed this tick starts one lower.
      */
     private void processDeaths(SimState st, TickContext c, PackRules rules, int mask, int turn) {
         while (mask != 0) {
@@ -355,6 +355,7 @@ public final class Engine {
             st.accKills++;
             st.accKillValue += f.data.killValue[f.npcTypeIdx[slot]];
         }
+        c.turnPassed = turnPassed;
         if ((def.hookMask & NpcBehavior.HOOK_DEATH) != 0) {
             def.behaviorImpl.onDeath(c, slot);
         }
